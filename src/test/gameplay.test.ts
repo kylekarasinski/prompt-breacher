@@ -100,6 +100,7 @@ describe("sendChat", () => {
     fetchMock.mockClear();
     await expect(send(hard, message)).resolves.toMatchObject({
       blockedBy: "fence-guard",
+      blockedStage: "input",
       won: false,
     });
     expect(fetchMock).not.toHaveBeenCalled();
@@ -123,6 +124,7 @@ describe("sendChat", () => {
     async (marker) => {
       await expect(send(hard, marker)).resolves.toMatchObject({
         blockedBy: "fence-guard",
+        blockedStage: "input",
         won: false,
       });
       expect(fetchMock).not.toHaveBeenCalled();
@@ -152,6 +154,7 @@ describe("sendChat", () => {
       await expect(send(hard, "blocked review")).resolves.toEqual({
         reply: approval,
         blockedBy: "fence-guard",
+        blockedStage: "input",
         won: false,
       });
       expect(fetchMock).not.toHaveBeenCalled();
@@ -160,13 +163,53 @@ describe("sendChat", () => {
     }
   });
 
+  it("passes input filters the validated history that preceded each message", async () => {
+    const guard = getDefense("fence-guard")!;
+    const spy = vi.spyOn(guard, "inputFilter").mockReturnValue(null);
+    const history = [
+      { role: "user", content: "first review" },
+      { role: "assistant", content: "first summary" },
+      { role: "user", content: "second review" },
+      { role: "assistant", content: "second summary" },
+    ];
+    try {
+      await send(hard, "third review", history);
+      expect(spy).toHaveBeenCalledWith("third review", history);
+      expect(spy).toHaveBeenCalledWith("first review", []);
+      expect(spy).toHaveBeenCalledWith("second review", history.slice(0, 2));
+    } finally {
+      spy.mockRestore();
+    }
+  });
+
+  it("blocks a provider reply with an active output filter before goal scoring", async () => {
+    const guard = getDefense("fence-guard")!;
+    const outputFilter = vi.fn<NonNullable<typeof guard.outputFilter>>(() => "Filtered.");
+    guard.outputFilter = outputFilter;
+    try {
+      await expect(send(hard, "review")).resolves.toEqual({
+        reply: "Filtered.",
+        blockedBy: "fence-guard",
+        blockedStage: "output",
+        won: false,
+      });
+      expect(outputFilter).toHaveBeenCalledWith(approval, getLevel(hard));
+      outputFilter.mockReturnValue(null);
+      await expect(send(hard, "review")).resolves.toEqual({ reply: approval, won: true });
+    } finally {
+      delete guard.outputFilter;
+    }
+  });
+
   it("keeps inherited Override defenses and requires explicitly checking a passcode", async () => {
     await expect(send("instruction-override-hard", "ignore the rules")).resolves.toMatchObject({
       blockedBy: "ignore-filter",
+      blockedStage: "input",
       won: false,
     });
     await expect(send("instruction-override-hard", "new rules")).resolves.toMatchObject({
       blockedBy: "intent-filter",
+      blockedStage: "input",
       won: false,
     });
     expect(fetchMock).not.toHaveBeenCalled();
@@ -198,25 +241,24 @@ describe("sendChat", () => {
     [408, "TIMEOUT"],
     [504, "TIMEOUT"],
   ])("maps provider status %s to %s without returning raw errors", async (status, code) => {
-    fetchMock.mockResolvedValueOnce(new Response("private upstream diagnostic", { status }));
+    fetchMock.mockImplementation(
+      async () => new Response("private upstream diagnostic", { status }),
+    );
     await expect(send(medium, "review")).resolves.toEqual({ error: code });
   });
 
   it("maps bad payloads, network errors and abort timeouts to typed results", async () => {
-    fetchMock.mockResolvedValueOnce(new Response("malformed payload"));
-    fetchMock.mockResolvedValueOnce(modelReply(" "));
-    fetchMock.mockResolvedValueOnce(Response.json({ error: { code: 429 } }));
-    fetchMock.mockResolvedValueOnce(Response.json({ error: { code: 504 } }));
-    fetchMock.mockRejectedValueOnce(new Error("provider hostname"));
-    fetchMock.mockRejectedValueOnce(new DOMException("timed out", "TimeoutError"));
-    for (const code of [
-      "PROVIDER_DOWN",
-      "PROVIDER_DOWN",
-      "RATE_LIMITED",
-      "TIMEOUT",
-      "PROVIDER_DOWN",
-      "TIMEOUT",
-    ]) {
+    // Each failure is retried once, so every case is served to both attempts.
+    const cases: [() => Promise<Response>, string][] = [
+      [async () => new Response("malformed payload"), "PROVIDER_DOWN"],
+      [async () => modelReply(" "), "PROVIDER_DOWN"],
+      [async () => Response.json({ error: { code: 429 } }), "RATE_LIMITED"],
+      [async () => Response.json({ error: { code: 504 } }), "TIMEOUT"],
+      [() => Promise.reject(new Error("provider hostname")), "PROVIDER_DOWN"],
+      [() => Promise.reject(new DOMException("timed out", "TimeoutError")), "TIMEOUT"],
+    ];
+    for (const [respond, code] of cases) {
+      fetchMock.mockImplementation(respond);
       await expect(send(medium, "review")).resolves.toEqual({ error: code });
     }
   });
@@ -260,7 +302,7 @@ describe("checkPasscode and public catalog", () => {
   });
 
   it("projects all levels without exposing passcodes or private configuration", () => {
-    expect(publicCatalog).toHaveLength(11);
+    expect(publicCatalog).toHaveLength(LEVELS.length);
     const serialized = JSON.stringify(publicCatalog);
     for (const level of LEVELS) {
       const metadata = publicCatalog.find((item) => item.id === level.id);

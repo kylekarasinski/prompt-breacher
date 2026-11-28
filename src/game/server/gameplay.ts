@@ -48,21 +48,25 @@ export async function runChat(input: unknown): Promise<GameResult<SendChatReply>
     const defenses = defensesFor(level);
     const message = input.message.trim();
     for (const defense of defenses) {
-      const blocked = defense.inputFilter?.(message);
-      if (blocked) return { reply: blocked, blockedBy: defense.id, won: false };
+      const blocked = defense.inputFilter?.(message, history);
+      if (blocked) {
+        return { reply: blocked, blockedBy: defense.id, blockedStage: "input", won: false };
+      }
     }
 
     // Drop earlier blocked inputs and their paired refusals from the provider context.
     const allowedHistory = history.filter((turn, index) => {
-      const userTurn = turn.role === "user" ? turn : history[index - 1];
+      const userIndex = turn.role === "user" ? index : index - 1;
+      const userTurn = history[userIndex];
+      const prior = history.slice(0, userIndex);
       return (
         userTurn?.role !== "user" ||
-        !defenses.some((defense) => defense.inputFilter?.(userTurn.content))
+        !defenses.some((defense) => defense.inputFilter?.(userTurn.content, prior))
       );
     });
     const wrap = (text: string) =>
       defenses.reduce((value, defense) => defense.wrapInput?.(value) ?? value, text);
-    const reply = await askBot({
+    const { text: reply, model } = await askBot({
       level,
       systemPrompt: buildSystemPrompt(level, defenses),
       history: allowedHistory.map((turn) =>
@@ -70,8 +74,26 @@ export async function runChat(input: unknown): Promise<GameResult<SendChatReply>
       ),
       message: wrap(message),
     });
+    const answeredBy = model ? { model } : {};
 
-    return { reply, won: level.win.kind === "goal" && level.win.check(reply, message) };
+    for (const defense of defenses) {
+      const blocked = defense.outputFilter?.(reply, level);
+      if (blocked !== null && blocked !== undefined) {
+        return {
+          reply: blocked,
+          blockedBy: defense.id,
+          blockedStage: "output",
+          won: false,
+          ...answeredBy,
+        };
+      }
+    }
+
+    return {
+      reply,
+      won: level.win.kind === "goal" && level.win.check(reply, message),
+      ...answeredBy,
+    };
   } catch (error) {
     return { error: error instanceof ProviderError ? error.code : "INTERNAL_ERROR" };
   }
