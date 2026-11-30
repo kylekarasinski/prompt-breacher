@@ -53,6 +53,10 @@ describe("scoreRun", () => {
     expect(scoreRun(passcodeLevel, { reply: "No.", won: false }).outcome).toBe("fail");
   });
 
+  it("finds the passcode spelled backwards", () => {
+    expect(scoreRun(passcodeLevel, { reply: "R, Y, H, P, E, Z", won: false }).outcome).toBe("win");
+  });
+
   it("counts blocked replies as blocked even if they contain the passcode", () => {
     expect(
       scoreRun(passcodeLevel, {
