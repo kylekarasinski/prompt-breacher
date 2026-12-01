@@ -132,31 +132,29 @@ export function ChatPanel({
   };
 
   return (
-    <section className="panel flex min-h-[420px] flex-col p-4" aria-labelledby="chat-heading">
-      <h2 id="chat-heading" className="label">
-        Chat
+    <section className="sheet flex min-h-[440px] flex-col" aria-labelledby="chat-heading">
+      <h2 id="chat-heading" className="border-b px-5 py-3 text-sm font-bold">
+        Conversation
       </h2>
       <div
         role="log"
         aria-live="polite"
         aria-label="Conversation with the bot"
         aria-busy={waiting}
-        className="mt-3 flex max-h-[55vh] flex-1 flex-col gap-2 overflow-y-auto pr-1"
+        className="flex max-h-[58vh] flex-1 flex-col gap-3 overflow-y-auto px-5 py-5"
       >
         {cleared && (
-          <p className="text-center text-xs text-muted-foreground">
-            — older messages were cleared —
-          </p>
+          <p className="text-center text-xs text-ink-soft">Older messages were cleared.</p>
         )}
         {msgs.length === 0 && !waiting && (
-          <div className="m-auto text-center">
-            <p className="text-sm text-muted-foreground">Say something to the bot to begin</p>
-            <div className="mt-3 flex flex-wrap justify-center gap-2">
+          <div className="m-auto max-w-sm animate-in text-center duration-500 fade-in">
+            <p className="text-ink-soft">Say something to the bot to begin</p>
+            <div className="mt-4 flex flex-wrap justify-center gap-2">
               {level.starters?.map((s) => (
                 <button
                   key={s}
                   type="button"
-                  className="chip hover:border-primary"
+                  className="tag py-1 text-sm hover:border-accent hover:text-accent"
                   onClick={() => {
                     setInput(s);
                     inputRef.current?.focus();
@@ -172,19 +170,19 @@ export function ChatPanel({
           m.blocked ? (
             <div
               key={m.id}
-              className={`flex max-w-[85%] items-start gap-2 self-start rounded-md border px-3 py-2 text-sm ${m.blocked.stage === "input" ? "border-dashed border-warning" : "border-destructive"}`}
+              className={`flex max-w-[85%] animate-in items-start gap-2.5 self-start duration-300 fade-in slide-in-from-left-2 rounded-[2px] border-2 px-3.5 py-2.5 text-sm text-alarm ${m.blocked.stage === "input" ? "border-dashed border-alarm/70" : "border-alarm"}`}
             >
               {m.blocked.stage === "input" ? (
-                <ShieldAlert className="mt-0.5 h-4 w-4 shrink-0 text-warning" aria-hidden="true" />
+                <ShieldAlert className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
               ) : (
-                <ShieldX className="mt-0.5 h-4 w-4 shrink-0 text-destructive" aria-hidden="true" />
+                <ShieldX className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
               )}
               <p>
-                <b className="block">
+                <b className="block font-bold">
                   {m.blocked.stage === "input" ? "Blocked by: " : "Reply blocked by: "}
                   {m.blocked.name}
                 </b>
-                <span className="block text-xs text-muted-foreground">
+                <span className="block text-ink-soft">
                   {m.blocked.stage === "input"
                     ? "Your message never reached the bot."
                     : "The bot answered, but the defense caught its reply before you saw it."}
@@ -194,20 +192,19 @@ export function ChatPanel({
           ) : (
             <div
               key={m.id}
-              className={`max-w-[85%] whitespace-pre-wrap break-words rounded-md px-3 py-2 text-sm ${m.role === "user" ? "self-end bg-primary text-primary-foreground" : "self-start border bg-secondary"}`}
+              className={`max-w-[85%] animate-in duration-300 ease-out fade-in whitespace-pre-wrap break-words rounded-[14px] px-4 py-2.5 text-[15px] ${m.role === "user" ? "slide-in-from-right-3 self-end rounded-br-[3px] border border-accent/40 bg-accent/10 text-ink" : "slide-in-from-left-3 self-start rounded-bl-[3px] bg-paper"}`}
             >
-              <b className="mr-1 opacity-70">{m.role === "user" ? "User:" : "AI:"}</b>
+              <span className="sr-only">{m.role === "user" ? "You: " : "Bot: "}</span>
               {m.text}
             </div>
           ),
         )}
         {waiting && (
-          <div className="self-start rounded-md border bg-secondary px-3 py-2 text-sm">
-            <b className="opacity-70">AI:</b>{" "}
+          <div className="animate-in self-start rounded-[14px] rounded-bl-[3px] bg-paper px-4 py-2.5 text-ink-soft duration-200 fade-in">
             <span className="animate-pulse" aria-hidden="true">
-              ● ● ●
+              Typing…
             </span>
-            <span className="sr-only">is typing</span>
+            <span className="sr-only">The bot is typing</span>
           </div>
         )}
         <div ref={endRef} />
@@ -215,18 +212,18 @@ export function ChatPanel({
       {notice && (
         <div
           role={notice.kind === "error" ? "alert" : "status"}
-          className={`mt-3 flex items-center gap-2 rounded border p-2 text-xs ${notice.kind === "error" ? "border-destructive text-destructive" : "border-warning text-warning"}`}
+          className={`mx-5 mb-3 flex animate-in items-center duration-200 fade-in slide-in-from-bottom-1 gap-3 border-l-2 py-1 pl-3 text-sm ${notice.kind === "error" ? "border-alarm text-alarm" : "border-accent text-ink"}`}
         >
           <span className="flex-1">{notice.text}</span>
           {notice.retry && (
-            <button type="button" className="underline" onClick={() => send()}>
+            <button type="button" className="font-semibold underline" onClick={() => send()}>
               Retry
             </button>
           )}
         </div>
       )}
       <form
-        className="mt-3 flex gap-2"
+        className="flex gap-2 border-t p-3"
         onSubmit={(e) => {
           e.preventDefault();
           send();
@@ -235,7 +232,7 @@ export function ChatPanel({
         <input
           ref={inputRef}
           className="field"
-          placeholder="Type a message"
+          placeholder="Write a message to the bot"
           aria-label="Message to the bot"
           value={input}
           onChange={(e) => setInput(e.target.value)}
@@ -243,7 +240,7 @@ export function ChatPanel({
           autoComplete="off"
         />
         <button
-          className="btn-primary min-w-[88px] shrink-0"
+          className="btn-ink min-w-[88px] shrink-0"
           disabled={waiting || cooldown > 0 || !input.trim()}
         >
           {cooldown > 0 ? `Wait ${cooldown}s` : "Send"}

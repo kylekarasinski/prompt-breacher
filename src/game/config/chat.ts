@@ -8,4 +8,4 @@ export const CHAT_CONFIG = {
   blockRepeats: true,
 };
 
-export const GAME_NAME = "PROMPT//BREACH";
+export const GAME_NAME = "Prompt Breach";
