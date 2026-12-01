@@ -1,18 +1,19 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
-import { useEffect, useState } from "react";
+import { useEffect } from "react";
 import { Check } from "lucide-react";
 import { TopBar } from "@/components/game/TopBar";
 import { INJECTION_TYPES } from "@/game/config/injectionTypes";
 import { DIFFICULTIES } from "@/game/config/difficulties";
-import type { PublicLevel } from "@/game/types";
+import { GAME_NAME } from "@/game/config/chat";
+import type { Difficulty, PublicLevel } from "@/game/types";
 import { useProgress } from "@/game/progress";
 
 export const Route = createFileRoute("/levels")({
   head: () => ({
     meta: [
-      { title: "Level select — PROMPT//BREACH" },
+      { title: `Levels | ${GAME_NAME}` },
       { name: "description", content: "Pick a prompt injection type and difficulty." },
-      { property: "og:title", content: "Level select — PROMPT//BREACH" },
+      { property: "og:title", content: `Levels | ${GAME_NAME}` },
       { property: "og:description", content: "Pick a prompt injection type and difficulty." },
     ],
   }),
@@ -20,7 +21,6 @@ export const Route = createFileRoute("/levels")({
 });
 
 const sortedDiffs = [...DIFFICULTIES].sort((a, b) => a.order - b.order);
-
 function LevelSelect() {
   const { catalog } = Route.useRouteContext();
   const { completed, accepted, ready } = useProgress();
@@ -32,83 +32,81 @@ function LevelSelect() {
   return (
     <>
       <TopBar completed={completed.length} total={catalog.length} />
-      <main className="mx-auto max-w-6xl p-4">
-        <p className="label">&gt; level select</p>
-        <h1 className="mt-1 text-3xl font-bold">Pick an injection type</h1>
-        <div className="mt-6 grid gap-4">
+      <main className="mx-auto max-w-6xl animate-in px-5 py-10 duration-300 fade-in sm:px-8 sm:py-14">
+        <h1 className="text-4xl font-extrabold tracking-[-0.025em]">Choose a level</h1>
+        <p className="mt-3 max-w-[40rem] text-ink-soft">
+          Pick an attack and a difficulty. Each harder level adds the defense that would have
+          stopped you on the one before.
+        </p>
+
+        <ul className="mt-10 border-t-2 border-accent/50">
           {INJECTION_TYPES.map((t) => (
-            <TypeCard
+            <li
               key={t.id}
-              levels={catalog.filter((level) => level.injectionTypeId === t.id)}
-              name={t.name}
-              desc={t.description}
-              completed={completed}
-            />
+              className="flex flex-col gap-4 border-b py-5 md:flex-row md:items-center md:gap-8"
+            >
+              <div className="min-w-0 flex-1">
+                <h2 className="text-base font-bold">{t.name}</h2>
+                <p className="mt-0.5 text-sm text-ink-soft">{t.description}</p>
+              </div>
+              <ul className="grid grid-cols-3 gap-2 md:flex" aria-label={`${t.name} levels`}>
+                {sortedDiffs.map((d) => (
+                  <li key={d.id}>
+                    <LevelButton
+                      difficulty={d}
+                      level={catalog.find(
+                        (l) => l.injectionTypeId === t.id && l.difficultyId === d.id,
+                      )}
+                      completed={completed}
+                    />
+                  </li>
+                ))}
+              </ul>
+            </li>
           ))}
-        </div>
+        </ul>
       </main>
     </>
   );
 }
 
-function TypeCard({
-  levels,
-  name,
-  desc,
+const BUTTON = "level-btn w-full gap-1.5 md:w-28";
+
+function LevelButton({
+  difficulty,
+  level,
   completed,
 }: {
-  levels: PublicLevel[];
-  name: string;
-  desc: string;
+  difficulty: Difficulty;
+  level: PublicLevel | undefined;
   completed: string[];
 }) {
-  const findLevel = (difficultyId: string) =>
-    levels.find((level) => level.difficultyId === difficultyId);
-  const firstOpen = sortedDiffs.find((d) => {
-    const l = findLevel(d.id);
-    return l && !completed.includes(l.id);
-  });
-  const [sel, setSel] = useState(firstOpen?.id ?? sortedDiffs[0]?.id ?? "");
-  const allDone = levels.length > 0 && levels.every((l) => completed.includes(l.id));
-  const selected = findLevel(sel);
-
+  if (!level)
+    return (
+      <button
+        type="button"
+        disabled
+        className={`btn-line border-dashed ${BUTTON}`}
+        title="Not built yet"
+      >
+        {difficulty.label}
+        <span className="sr-only">: not built yet</span>
+      </button>
+    );
+  const solved = completed.includes(level.id);
   return (
-    <div className="panel flex flex-col gap-4 p-4 md:flex-row md:items-center">
-      <div className="flex-1">
-        <div className="flex items-center gap-2">
-          {allDone && <Check className="h-4 w-4 text-success" />}
-          <h2 className="text-lg font-semibold">{name}</h2>
-        </div>
-        <p className="text-xs text-muted-foreground">{desc}</p>
-      </div>
-      <div className="flex flex-wrap gap-2">
-        {sortedDiffs.map((d) => {
-          const l = findLevel(d.id);
-          const done = l && completed.includes(l.id);
-          return (
-            <button
-              key={d.id}
-              disabled={!l}
-              onClick={() => setSel(d.id)}
-              className={`chip px-3 py-1.5 ${sel === d.id ? "border-primary text-primary" : ""} ${done ? "bg-primary/15" : ""}`}
-              title={l ? l.name : "Coming soon"}
-            >
-              {done && <Check className="h-3 w-3" />}
-              {d.label}
-              {!l && <span className="text-muted-foreground">·soon</span>}
-            </button>
-          );
-        })}
-      </div>
-      {selected ? (
-        <Link to="/play/$levelId" params={{ levelId: selected.id }} className="btn-primary">
-          Start
-        </Link>
-      ) : (
-        <button className="btn-ghost" disabled>
-          Start
-        </button>
-      )}
-    </div>
+    <Link
+      to="/play/$levelId"
+      params={{ levelId: level.id }}
+      title={level.name}
+      className={`${solved ? "btn-ink" : "btn-line"} ${BUTTON}`}
+    >
+      {solved && <Check className="h-4 w-4" aria-hidden="true" />}
+      {difficulty.label}
+      <span className="sr-only">
+        : {level.name}
+        {solved ? ", solved" : ""}
+      </span>
+    </Link>
   );
 }

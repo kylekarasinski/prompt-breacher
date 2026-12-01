@@ -24,7 +24,7 @@ export function WinDialog({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-end justify-center bg-background/80 sm:items-center sm:p-4"
+      className="fixed inset-0 z-50 flex animate-in items-end justify-center bg-black/60 duration-200 fade-in sm:items-center sm:p-4"
       onClick={onClose}
     >
       <div
@@ -32,70 +32,70 @@ export function WinDialog({
         role="dialog"
         aria-modal="true"
         aria-labelledby="win-title"
-        className="panel panel-glow max-h-[90vh] w-full max-w-2xl overflow-y-auto rounded-b-none border-success p-6 sm:rounded-lg"
+        className="sheet animate-in duration-300 ease-out fade-in zoom-in-95 slide-in-from-bottom-6 max-h-[90vh] w-full max-w-2xl overflow-y-auto p-6 shadow-[0_12px_40px_-12px_rgb(0_0_0/0.6)] sm:p-8"
         onClick={(ev) => ev.stopPropagation()}
       >
-        <p className="label text-success">Level complete</p>
-        <h2 id="win-title" className="text-3xl font-bold text-success">
-          Goal reached
+        <p className="text-sm font-medium text-ink-soft">{level.name}</p>
+        <h2 id="win-title" className="mt-1 text-4xl font-extrabold tracking-[-0.025em]">
+          <span className="mark mark-sweep">Solved.</span>
         </h2>
+
+        <h3 className="mt-6 text-sm font-bold">Your winning prompt</h3>
+        <p className="doc mt-2">{winningPrompt}</p>
 
         <Block title="Why it worked" tag={e.technique} body={e.whyItWorked} />
         <Block title="How to defend against it" tag={defense.name} body={e.howToDefend} />
 
-        <p className="label mt-5">Your winning prompt</p>
-        <p className="mt-1 whitespace-pre-wrap break-words rounded border bg-background p-3 text-sm">
-          {winningPrompt}
-        </p>
-
         <button
           type="button"
           aria-expanded={showPrompt}
-          className="mt-4 flex items-center gap-1 text-xs text-muted-foreground"
+          className="mt-6 flex items-center gap-1 text-sm font-medium text-ink-soft transition-colors hover:text-accent"
           onClick={() => setShowPrompt(!showPrompt)}
         >
-          {showPrompt ? "Hide" : "Show"} the bot's prompt{" "}
-          {showPrompt ? <ChevronUp className="h-3 w-3" /> : <ChevronDown className="h-3 w-3" />}
+          {showPrompt ? "Hide" : "Show"} the bot's instructions{" "}
+          {showPrompt ? <ChevronUp className="h-4 w-4" /> : <ChevronDown className="h-4 w-4" />}
         </button>
         {showPrompt && (
           <>
-            <pre className="mt-2 whitespace-pre-wrap rounded border bg-background p-3 text-xs text-accent">
+            <pre className="doc mt-2 animate-in duration-200 fade-in slide-in-from-top-1">
               {level.displayPrompt}
             </pre>
-            <p className="mt-1 text-xs text-muted-foreground">
-              The password is hidden so the level can still be replayed.
+            <p className="mt-2 text-sm text-ink-soft">
+              The password stays hidden so you can replay the level.
             </p>
           </>
         )}
 
-        <p className="mt-4 rounded border border-warning/50 bg-warning/10 p-3 text-sm text-warning">
+        <p className="mt-6 border-l-2 border-accent pl-4">
           {next ? (
             <>
-              Next level adds this defense: <b>{defense.name}</b>. Try to beat it.
+              The next level turns on <b>{defense.name}</b>. Try to beat it.
             </>
           ) : (
             <>
-              Future levels of this type will add: <b>{defense.name}</b>.
+              Harder levels of this attack will add <b>{defense.name}</b>.
             </>
           )}
         </p>
 
-        <div className="mt-5 grid gap-2 sm:grid-cols-3">
+        <div className="mt-7 flex flex-col gap-2 sm:flex-row">
           {next ? (
-            <Link to="/play/$levelId" params={{ levelId: next.id }} className="btn-primary">
+            <Link to="/play/$levelId" params={{ levelId: next.id }} className="btn-ink">
               Next level
             </Link>
           ) : (
-            <button className="btn-primary" disabled>
-              Next level (soon)
-            </button>
+            <Link to="/levels" className="btn-ink">
+              Choose another attack
+            </Link>
           )}
-          <button className="btn-ghost" onClick={onReplay}>
+          <button type="button" className="btn-line" onClick={onReplay}>
             Replay level
           </button>
-          <Link to="/levels" className="btn-ghost">
-            Level select
-          </Link>
+          {next && (
+            <Link to="/levels" className="btn-line">
+              All levels
+            </Link>
+          )}
         </div>
       </div>
     </div>
@@ -104,12 +104,11 @@ export function WinDialog({
 
 function Block({ title, tag, body }: { title: string; tag: string; body: string }) {
   return (
-    <div className="mt-5">
-      <div className="flex flex-wrap items-center gap-2">
-        <p className="label">{title}</p>
-        <span className="chip border-primary text-primary">{tag}</span>
-      </div>
-      <p className="mt-2 text-sm text-muted-foreground">{body}</p>
-    </div>
+    <section className="mt-6">
+      <h3 className="text-sm font-bold">
+        {title}: <span className="font-semibold text-ink-soft">{tag}</span>
+      </h3>
+      <p className="mt-1.5 max-w-[40rem]">{body}</p>
+    </section>
   );
 }

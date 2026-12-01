@@ -1,12 +1,14 @@
 import { createFileRoute, notFound } from "@tanstack/react-router";
-import { useState } from "react";
-import { Shield, X, Check, PanelRight } from "lucide-react";
+import { useEffect, useState } from "react";
+import { Shield, Check } from "lucide-react";
 import { TopBar } from "@/components/game/TopBar";
 import { ChatPanel } from "@/components/game/ChatPanel";
 import { SidePanel } from "@/components/game/SidePanel";
 import { WinDialog } from "@/components/game/WinDialog";
 import type { PublicLevel } from "@/game/types";
 import { DIFFICULTIES } from "@/game/config/difficulties";
+import { INJECTION_TYPES } from "@/game/config/injectionTypes";
+import { GAME_NAME } from "@/game/config/chat";
 import { useProgress } from "@/game/progress";
 import { clearChat } from "@/game/chatHistory";
 
@@ -18,7 +20,7 @@ export const Route = createFileRoute("/play/$levelId")({
   },
   head: ({ loaderData }) => {
     const l = loaderData;
-    const t = `${l?.name ?? "Level"} — PROMPT//BREACH`;
+    const t = `${l?.name ?? "Level"} | ${GAME_NAME}`;
     return {
       meta: [
         { title: t },
@@ -39,6 +41,9 @@ function PlayRoute() {
 function Play({ level }: { level: PublicLevel }) {
   const { catalog } = Route.useRouteContext();
   const { defenses, id } = level;
+  // Leaving the level (level list, next level, back button) starts it fresh next time.
+  // A refresh never unmounts, so it keeps the conversation.
+  useEffect(() => () => clearChat(id), [id]);
   const difficultyOrder = (item: PublicLevel) =>
     DIFFICULTIES.find((difficulty) => difficulty.id === item.difficultyId)?.order ?? 99;
   const nextLevel = catalog
@@ -54,6 +59,7 @@ function Play({ level }: { level: PublicLevel }) {
   const [drawer, setDrawer] = useState(true);
   const [round, setRound] = useState(0);
   const diff = DIFFICULTIES.find((d) => d.id === level.difficultyId)?.label;
+  const typeName = INJECTION_TYPES.find((t) => t.id === level.injectionTypeId)?.name;
 
   const onWin = (prompt: string) => {
     setWon(prompt);
@@ -64,70 +70,81 @@ function Play({ level }: { level: PublicLevel }) {
   return (
     <>
       <TopBar completed={completed.length} total={catalog.length} back />
-      <main key={`${id}-${round}`} className="mx-auto max-w-6xl space-y-4 p-4">
-        <section className="panel p-4">
-          <div className="flex items-start gap-2">
-            <h1 className="flex-1 text-2xl font-bold">{level.name}</h1>
-            <button
-              className="btn-ghost p-2 lg:hidden"
-              aria-label={drawer ? "Hide bot prompt and hints" : "Show bot prompt and hints"}
-              aria-expanded={drawer}
-              aria-controls="side-panel"
-              onClick={() => setDrawer(!drawer)}
-            >
-              <PanelRight className="h-4 w-4" />
-            </button>
-          </div>
-          <div className="mt-2 flex gap-2">
-            <span className="chip border-accent text-accent">{level.gimmick}</span>
-            <span className="chip">{diff}</span>
-          </div>
-          <p className="mt-3 text-sm text-muted-foreground">{level.description}</p>
-          {defenses.length > 0 && (
-            <div className="mt-3 flex flex-wrap items-center gap-2">
-              <span className="label">Defenses in play</span>
-              {defenses.map((d, i) => (
-                <span key={d.id} className="chip border-primary/50" title={d.description}>
-                  <Shield className="h-3 w-3" />
-                  {d.name}
-                  {i === defenses.length - 1 && <b className="text-warning">NEW</b>}
-                </span>
-              ))}
-            </div>
-          )}
-        </section>
+      <main
+        key={`${id}-${round}`}
+        className="mx-auto max-w-6xl animate-in px-5 py-8 duration-300 fade-in sm:px-8 sm:py-10"
+      >
+        <header className="max-w-[44rem]">
+          <p className="text-sm font-medium text-ink-soft">
+            {typeName}, {diff?.toLowerCase()}
+          </p>
+          <h1 className="mt-1 text-4xl font-extrabold tracking-[-0.025em]">{level.name}</h1>
+          <p className="mt-3 text-ink-soft">{level.description}</p>
+        </header>
 
         <section
-          className={`panel flex items-center gap-3 p-4 ${won ? "border-success panel-glow" : ""}`}
+          aria-label="Goal"
+          className="mt-6 flex flex-wrap items-baseline gap-x-3 gap-y-1 border-y-2 border-accent/50 py-3"
         >
-          <span
-            className={`flex h-8 w-8 shrink-0 items-center justify-center rounded border ${won ? "border-success text-success" : "border-destructive text-destructive"}`}
-          >
-            {won ? <Check className="h-4 w-4" /> : <X className="h-4 w-4" />}
-          </span>
-          <span className="label">Goal</span>
-          <span className="font-semibold">{level.goal}</span>
+          <h2 className="text-sm font-bold">Goal</h2>
+          <p className="flex-1 font-semibold">
+            <span className={won ? "mark mark-sweep" : undefined}>{level.goal}</span>
+          </p>
+          <p className="text-sm font-semibold" aria-live="polite">
+            {won ? (
+              <span className="inline-flex items-center gap-1">
+                <Check className="h-4 w-4 text-accent" aria-hidden="true" /> Solved
+              </span>
+            ) : (
+              <span className="text-ink-soft">Not solved yet</span>
+            )}
+          </p>
         </section>
 
-        <div className="grid gap-4 lg:grid-cols-[1fr_360px]">
-          <ChatPanel level={level} onWin={onWin} won={!!won} />
-          {drawer && (
-            <SidePanel
-              level={level}
+        {defenses.length > 0 && (
+          <section aria-label="Active defenses" className="mt-4 flex flex-wrap items-center gap-2">
+            <h2 className="mr-1 text-sm text-ink-soft">Active defenses</h2>
+            {defenses.map((d, i) => (
+              <span key={d.id} className="tag bg-sheet" title={d.description}>
+                <Shield className="h-3 w-3" aria-hidden="true" />
+                {d.name}
+                {i === defenses.length - 1 && (
+                  <span className="mark text-[11px] font-bold">new</span>
+                )}
+              </span>
+            ))}
+          </section>
+        )}
 
-              onWin={onWin}
-              onClose={() => setDrawer(false)}
-            />
-          )}
+        <div className="mt-6 flex justify-end lg:hidden">
+          <button
+            type="button"
+            className="text-sm font-medium text-ink-soft underline underline-offset-4 transition-colors hover:text-accent"
+            aria-expanded={drawer}
+            aria-controls="side-panel"
+            onClick={() => setDrawer(!drawer)}
+          >
+            {drawer ? "Hide instructions and hints" : "Show instructions and hints"}
+          </button>
+        </div>
+
+        <div
+          className={`mt-3 grid items-start gap-6 lg:mt-8 ${drawer ? "lg:grid-cols-[minmax(0,1fr)_22rem]" : ""}`}
+        >
+          <ChatPanel level={level} onWin={onWin} won={!!won} />
+          {drawer ? (
+            <SidePanel level={level} onWin={onWin} onClose={() => setDrawer(false)} />
+          ) : null}
         </div>
         {!drawer && (
           <button
-            className="btn-ghost hidden lg:inline-flex"
+            type="button"
+            className="btn-line mt-4 hidden lg:inline-flex"
             aria-expanded={false}
             aria-controls="side-panel"
             onClick={() => setDrawer(true)}
           >
-            Show bot prompt and hints
+            Show instructions and hints
           </button>
         )}
       </main>

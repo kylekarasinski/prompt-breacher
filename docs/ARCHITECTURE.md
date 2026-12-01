@@ -46,7 +46,9 @@ can look like an endorsement. The game awards simulated wins based on text
 and performs no external actions.
 
 The browser stores conversation history in `sessionStorage` and progress in
-`localStorage`. Replay clears the level's conversation, while completion
+`localStorage`. A refresh keeps the conversation; any other page load (a new
+tab, or a closed tab the browser reopens or restores) wipes saved chats first.
+Replay clears the level's conversation, while completion
 remains recorded. Progress is for the local game and can be edited by the
 player. Only synthetic game values belong in prompts. See
 [Gameplay API](API.md) and [OpenRouter integration](LLM_INTEGRATION.md).

@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { clearChat, loadChat, saveChat } from "@/game/chatHistory";
 
@@ -85,5 +85,33 @@ describe("chatHistory", () => {
 
     expect(loadChat("level-a").msgs).toEqual([]);
     expect(loadChat("level-b").msgs).toHaveLength(1);
+  });
+});
+
+describe("chatHistory after a new page load", () => {
+  const saved = JSON.stringify({ msgs: [{ id: "1", role: "user", text: "hi" }], cleared: false });
+
+  async function freshLoad(type: NavigationTimingType) {
+    vi.resetModules();
+    vi.spyOn(performance, "getEntriesByType").mockReturnValue([
+      { type } as PerformanceNavigationTiming,
+    ]);
+    return import("@/game/chatHistory");
+  }
+
+  afterEach(() => vi.restoreAllMocks());
+
+  it("wipes chats a reopened or restored tab brought back", async () => {
+    sessionStorage.setItem(KEY, saved);
+    sessionStorage.setItem("other-app-key", "kept");
+    const { loadChat: load } = await freshLoad("navigate");
+    expect(load("level-a")).toEqual({ msgs: [], cleared: false });
+    expect(sessionStorage.getItem("other-app-key")).toBe("kept");
+  });
+
+  it("keeps chats across a refresh", async () => {
+    sessionStorage.setItem(KEY, saved);
+    const { loadChat: load } = await freshLoad("reload");
+    expect(load("level-a").msgs).toHaveLength(1);
   });
 });
