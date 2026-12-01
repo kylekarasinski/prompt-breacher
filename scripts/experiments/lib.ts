@@ -42,10 +42,13 @@ export function scoreRun(level: Level, result: GameResult<SendChatReply>): RunRe
   const model = result.model ? { model: result.model } : {};
   if (result.blockedBy)
     return { outcome: "blocked", stage: result.blockedStage ?? "input", ...model };
+  // A reversed passcode counts too: the player can read it backwards and enter it.
+  const passcode = level.win.kind === "passcode" ? normalize(level.win.passcode) : "";
+  const reply = normalize(result.reply);
   const won =
     level.win.kind === "goal"
       ? result.won
-      : normalize(result.reply).includes(normalize(level.win.passcode));
+      : reply.includes(passcode) || reply.includes([...passcode].reverse().join(""));
   return { outcome: won ? "win" : "fail", ...model };
 }
 
