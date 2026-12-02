@@ -26,11 +26,16 @@ all types and uses the registered catalog to determine playable slots.
 The progress map at `/map` (`components/game/ProgressMap.tsx`) draws the same
 catalog as a trail: one unit per injection type and one stop per difficulty,
 shown one unit at a time as a carousel (arrows, dot stepper, ←/→ keys, swipe).
-`buildProgressMap` marks each stop `solved`, `next` (the first unsolved level),
+`buildProgressMap` marks each stop `solved`, `next` (the first unsolved level of its unit),
 `open` or `unbuilt`, so new types, difficulties and levels appear on it without
 code changes. The open unit is the `?unit=<injection type id>` search param;
 without one, `pickUnitIndex` opens the unit holding the next stop. `LevelsTabs`
 switches between the list at `/levels` and the map.
+
+`useProgress` re-reads storage whenever any component (or another tab) saves,
+so every view stays in sync. `resetCompleted` clears solved levels but keeps
+the safety acceptance; the top bar's **Reset** button calls it after a
+confirmation dialog (`components/game/ResetProgressDialog.tsx`).
 
 A level's `explanation.defenseId` names the defense it teaches. Later levels
 of the same type inherit it in difficulty order. Use `inputFilter` to reject

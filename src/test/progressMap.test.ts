@@ -30,13 +30,17 @@ describe("buildProgressMap", () => {
     expect(units.flatMap((u) => u.nodes.map((n) => n.index))).toEqual([0, 1, 2, 3]);
   });
 
-  it("marks the first unsolved level as next and the rest as open", () => {
+  it("marks the first unsolved level in each unit as next and the rest as open", () => {
+    const fresh = buildProgressMap(catalog, types, diffs, []);
+    expect(fresh.map((u) => u.nodes.map((n) => n.state))).toEqual([
+      ["next", "open"],
+      ["next", "unbuilt"],
+    ]);
+
     const units = buildProgressMap(catalog, types, diffs, ["a-easy"]);
-    expect(units.flatMap((u) => u.nodes.map((n) => n.state))).toEqual([
-      "solved",
-      "next",
-      "open",
-      "unbuilt",
+    expect(units.map((u) => u.nodes.map((n) => n.state))).toEqual([
+      ["solved", "next"],
+      ["next", "unbuilt"],
     ]);
     expect(units[0]).toMatchObject({ solved: 1, total: 2 });
     expect(units[1]).toMatchObject({ solved: 0, total: 1 });

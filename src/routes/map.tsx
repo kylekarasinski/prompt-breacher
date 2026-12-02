@@ -1,7 +1,7 @@
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useEffect, useMemo } from "react";
 import { TopBar } from "@/components/game/TopBar";
-import { LevelsTabs } from "@/components/game/LevelsTabs";
+import { LevelsHeader } from "@/components/game/LevelsTabs";
 import { ProgressMap } from "@/components/game/ProgressMap";
 import { INJECTION_TYPES } from "@/game/config/injectionTypes";
 import { DIFFICULTIES } from "@/game/config/difficulties";
@@ -42,10 +42,11 @@ function MapPage() {
     <>
       <TopBar completed={completed.length} total={catalog.length} />
       <main className="mx-auto max-w-6xl animate-in px-5 py-6 duration-300 fade-in sm:px-8 sm:py-8">
-        <div className="flex flex-wrap items-center justify-between gap-4">
-          <h1 className="text-3xl font-extrabold tracking-[-0.025em] sm:text-4xl">Your map</h1>
-          <LevelsTabs />
-        </div>
+        <LevelsHeader title="Your map" />
+        <p className="mx-auto mt-4 max-w-md text-center text-sm text-ink-soft">
+          Every stop is open; the trail marks where to go next. Switch attacks with the arrows, the
+          dots, a swipe or <kbd className="kbd">←</kbd> <kbd className="kbd">→</kbd>.
+        </p>
         {/* Wait for saved progress so the map opens on the right unit without sliding. */}
         <div className="mt-4 sm:mt-2">
           {ready && (
@@ -63,10 +64,6 @@ function MapPage() {
             />
           )}
         </div>
-        <p className="mx-auto mt-4 max-w-md text-center text-sm text-ink-soft">
-          Every stop is open; the trail marks where to go next. Switch attacks with the arrows, the
-          dots, a swipe or <kbd className="kbd">←</kbd> <kbd className="kbd">→</kbd>.
-        </p>
       </main>
     </>
   );

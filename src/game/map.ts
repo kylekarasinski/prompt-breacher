@@ -32,9 +32,10 @@ export function buildProgressMap(
   const diffs = [...difficulties].sort((a, b) => a.order - b.order);
   const done = new Set(completed);
   let index = 0;
-  let nextAssigned = false;
 
   return types.map((type) => {
+    // Each unit marks its own first unsolved level as next.
+    let nextAssigned = false;
     const nodes = diffs.map((difficulty): MapNode => {
       const level = catalog.find(
         (l) => l.injectionTypeId === type.id && l.difficultyId === difficulty.id,
