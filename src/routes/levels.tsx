@@ -23,7 +23,7 @@ export const Route = createFileRoute("/levels")({
 const sortedDiffs = [...DIFFICULTIES].sort((a, b) => a.order - b.order);
 function LevelSelect() {
   const { catalog } = Route.useRouteContext();
-  const { completed, accepted, ready } = useProgress();
+  const { completed, accepted, ready, reset } = useProgress();
   const nav = useNavigate();
   useEffect(() => {
     if (ready && !accepted) nav({ to: "/" });
@@ -65,6 +65,18 @@ function LevelSelect() {
             </li>
           ))}
         </ul>
+
+        {completed.length > 0 && (
+          <button
+            type="button"
+            onClick={() => {
+              if (window.confirm("Reset all solved levels? This can't be undone.")) reset();
+            }}
+            className="link-line mt-8 text-sm font-medium text-ink-soft"
+          >
+            Reset progress
+          </button>
+        )}
       </main>
     </>
   );
