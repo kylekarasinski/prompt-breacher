@@ -2,6 +2,7 @@ import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useEffect } from "react";
 import { Check } from "lucide-react";
 import { TopBar } from "@/components/game/TopBar";
+import { LevelsTabs } from "@/components/game/LevelsTabs";
 import { INJECTION_TYPES } from "@/game/config/injectionTypes";
 import { DIFFICULTIES } from "@/game/config/difficulties";
 import { GAME_NAME } from "@/game/config/chat";
@@ -33,11 +34,16 @@ function LevelSelect() {
     <>
       <TopBar completed={completed.length} total={catalog.length} />
       <main className="mx-auto max-w-6xl animate-in px-5 py-10 duration-300 fade-in sm:px-8 sm:py-14">
-        <h1 className="text-4xl font-extrabold tracking-[-0.025em]">Choose a level</h1>
-        <p className="mt-3 max-w-[40rem] text-ink-soft">
-          Pick an attack and a difficulty. Each harder level adds the defense that would have
-          stopped you on the one before.
-        </p>
+        <div className="flex flex-wrap items-end justify-between gap-4">
+          <div>
+            <h1 className="text-4xl font-extrabold tracking-[-0.025em]">Choose a level</h1>
+            <p className="mt-3 max-w-[40rem] text-ink-soft">
+              Pick an attack and a difficulty. Each harder level adds the defense that would have
+              stopped you on the one before.
+            </p>
+          </div>
+          <LevelsTabs />
+        </div>
 
         <ul className="mt-10 border-t-2 border-accent/50">
           {INJECTION_TYPES.map((t) => (
