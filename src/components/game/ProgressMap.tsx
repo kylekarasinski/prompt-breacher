@@ -3,16 +3,31 @@ import { useEffect, useRef, useState, type CSSProperties } from "react";
 import { Check, ChevronLeft, ChevronRight, Flag, Lock, Play, RotateCcw } from "lucide-react";
 import { wiggle, type MapNode, type MapUnit } from "@/game/map";
 
-/** Layout of one unit's winding trail, in px. */
-const WIDTH = 320;
-const STEP_X = 64;
-const ROW = 104;
-const NODE = 64;
-/** Room above the first stop for the "Start" bubble and hover cards. */
-const PAD_TOP = 84;
+/**
+ * Layout of one unit's winding trail, in px. `padTop` leaves room above the
+ * first stop for the "Start" bubble and hover cards.
+ */
+type Geometry = { width: number; stepX: number; row: number; node: number; padTop: number };
+const SMALL: Geometry = { width: 320, stepX: 64, row: 104, node: 64, padTop: 84 };
+/** From Tailwind's `sm` breakpoint up, so it matches the `sm:` text sizes. */
+const LARGE: Geometry = { width: 460, stepX: 96, row: 140, node: 84, padTop: 100 };
+const LARGE_QUERY = "(min-width: 640px)";
 
-const cx = (n: MapNode) => WIDTH / 2 + wiggle(n.index) * STEP_X;
-const cy = (row: number) => PAD_TOP + row * ROW + NODE / 2;
+const cx = (g: Geometry, n: MapNode) => g.width / 2 + wiggle(n.index) * g.stepX;
+const cy = (g: Geometry, row: number) => g.padTop + row * g.row + g.node / 2;
+
+/** The map renders only on the client, so the first render can read the screen size. */
+function useGeometry(): Geometry {
+  const [large, setLarge] = useState(() => !!window.matchMedia?.(LARGE_QUERY).matches);
+  useEffect(() => {
+    const mq = window.matchMedia?.(LARGE_QUERY);
+    if (!mq) return;
+    const onChange = () => setLarge(mq.matches);
+    mq.addEventListener("change", onChange);
+    return () => mq.removeEventListener("change", onChange);
+  }, []);
+  return large ? LARGE : SMALL;
+}
 
 type Slide = { index: number; dir: 1 | -1 };
 
@@ -32,10 +47,13 @@ export function ProgressMap({
   // Track the previous unit during render so the transition knows its direction.
   const [shown, setShown] = useState<Slide>({ index, dir: 1 });
   const [leaving, setLeaving] = useState<Slide | null>(null);
+  // Counts switches so each one replays the scan line (and none plays on load).
+  const [switches, setSwitches] = useState(0);
   if (index !== shown.index) {
     const dir = index > shown.index ? 1 : -1;
     setLeaving({ index: shown.index, dir });
     setShown({ index, dir });
+    setSwitches((n) => n + 1);
   }
 
   const go = (to: number) => {
@@ -58,13 +76,18 @@ export function ProgressMap({
 
   // Touch swipe: horizontal drags change unit, vertical ones still scroll.
   const swipe = useRef<{ x: number; y: number } | null>(null);
+  const g = useGeometry();
 
   const current = units[shown.index];
   const outgoing = leaving && units[leaving.index];
   if (!current) return null;
 
   return (
-    <section aria-roledescription="carousel" aria-label="Progress map" className="mx-auto max-w-xl">
+    <section
+      aria-roledescription="carousel"
+      aria-label="Progress map"
+      className="mx-auto max-w-3xl"
+    >
       <Stepper units={units} index={index} onSelect={go} />
 
       <div className="mt-6 flex items-start gap-2 sm:gap-4">
@@ -72,10 +95,10 @@ export function ProgressMap({
           dir={-1}
           disabled={index === 0}
           onClick={() => go(index - 1)}
-          className="hidden self-center sm:grid"
+          className="mt-[68px] hidden sm:grid"
         />
         <div
-          className="relative min-w-0 flex-1 touch-pan-y overflow-hidden"
+          className="map-viewport relative min-w-0 flex-1 touch-pan-y"
           onPointerDown={(e) => {
             if (e.pointerType !== "mouse") swipe.current = { x: e.clientX, y: e.clientY };
           }}
@@ -96,7 +119,16 @@ export function ProgressMap({
               aria-hidden="true"
               onAnimationEnd={(e) => e.target === e.currentTarget && setLeaving(null)}
             >
-              <UnitPanel unit={outgoing} number={leaving.index + 1} />
+              <UnitPanel unit={outgoing} number={leaving.index + 1} g={g} />
+            </div>
+          )}
+          {switches > 0 && (
+            <div
+              key={`scan-${switches}`}
+              className={`unit-scan-track ${shown.dir < 0 ? "is-prev" : ""}`}
+              aria-hidden="true"
+            >
+              <span className="unit-scan" />
             </div>
           )}
           <div
@@ -104,14 +136,14 @@ export function ProgressMap({
             className="unit-in"
             style={{ "--dir": shown.dir } as CSSProperties}
           >
-            <UnitPanel unit={current} number={shown.index + 1} />
+            <UnitPanel unit={current} number={shown.index + 1} g={g} />
           </div>
         </div>
         <NavArrow
           dir={1}
           disabled={index === units.length - 1}
           onClick={() => go(index + 1)}
-          className="hidden self-center sm:grid"
+          className="mt-[68px] hidden sm:grid"
         />
       </div>
     </section>
@@ -136,7 +168,7 @@ function NavArrow({
       onClick={onClick}
       disabled={disabled}
       aria-label={dir < 0 ? "Previous unit" : "Next unit"}
-      className={`map-arrow ${dir < 0 ? "map-arrow-prev" : "map-arrow-next"} shrink-0 ${className}`}
+      className={`map-arrow ${dir < 0 ? "map-arrow-prev" : "map-arrow-next"} relative z-10 shrink-0 ${className}`}
     >
       <Icon className="h-5 w-5" aria-hidden="true" />
     </button>
@@ -208,11 +240,11 @@ function Stepper({
   );
 }
 
-function UnitPanel({ unit, number }: { unit: MapUnit; number: number }) {
+function UnitPanel({ unit, number, g }: { unit: MapUnit; number: number; g: Geometry }) {
   return (
     <>
       <UnitBanner unit={unit} number={number} />
-      <Trail unit={unit} />
+      <Trail unit={unit} g={g} />
     </>
   );
 }
@@ -221,20 +253,22 @@ function UnitBanner({ unit, number }: { unit: MapUnit; number: number }) {
   const done = unit.total > 0 && unit.solved === unit.total;
   const pct = unit.total ? (unit.solved / unit.total) * 100 : 0;
   return (
-    <div className={`sheet p-4 transition-colors ${done ? "border-accent/70" : ""}`}>
+    <div className={`sheet p-4 transition-colors sm:p-6 ${done ? "border-accent/70" : ""}`}>
       <div className="flex items-baseline justify-between gap-3">
-        <p className="text-xs font-medium tracking-[0.12em] text-accent uppercase">Unit {number}</p>
-        <p className="text-xs text-ink-soft tabular-nums">
+        <p className="text-xs font-medium tracking-[0.12em] text-accent uppercase sm:text-sm">
+          Unit {number}
+        </p>
+        <p className="text-xs text-ink-soft tabular-nums sm:text-sm">
           {unit.solved}/{unit.total} solved
         </p>
       </div>
-      <h2 className="mt-1 flex items-center gap-2 font-sans text-lg font-bold">
+      <h2 className="mt-1 flex items-center gap-2 font-sans text-lg font-bold sm:text-2xl">
         {unit.type.name}
-        {done && <Check className="h-4 w-4 text-accent" aria-label="complete" />}
+        {done && <Check className="h-4 w-4 text-accent sm:h-5 sm:w-5" aria-label="complete" />}
       </h2>
-      <p className="mt-0.5 text-sm text-ink-soft">{unit.type.description}</p>
+      <p className="mt-0.5 text-sm text-ink-soft sm:mt-1 sm:text-base">{unit.type.description}</p>
       <div
-        className="mt-3 h-1.5 overflow-hidden rounded-full bg-redact"
+        className="mt-3 h-1.5 overflow-hidden rounded-full bg-redact sm:mt-4 sm:h-2"
         role="progressbar"
         aria-label={`${unit.type.name} progress`}
         aria-valuemin={0}
@@ -249,25 +283,25 @@ function UnitBanner({ unit, number }: { unit: MapUnit; number: number }) {
 
 const delay = (ms: number): CSSProperties => ({ animationDelay: `${ms}ms` });
 
-function Trail({ unit }: { unit: MapUnit }) {
+function Trail({ unit, g }: { unit: MapUnit; g: Geometry }) {
   const { nodes } = unit;
   const first = nodes[0];
   if (!first) return null;
-  const height = PAD_TOP + nodes.length * ROW;
+  const height = g.padTop + nodes.length * g.row;
   return (
-    <div className="relative mx-auto" style={{ width: WIDTH, height }}>
+    <div className="relative mx-auto" style={{ width: g.width, height }}>
       <svg
         className="pointer-events-none absolute inset-0"
-        width={WIDTH}
+        width={g.width}
         height={height}
         aria-hidden="true"
       >
         {/* Lead-in from the banner to the first stop. */}
         <line
-          x1={WIDTH / 2}
+          x1={g.width / 2}
           y1={0}
-          x2={cx(first)}
-          y2={cy(0) - NODE / 2}
+          x2={cx(g, first)}
+          y2={cy(g, 0) - g.node / 2}
           className="trail-fade stroke-rule"
           strokeWidth={4}
           strokeDasharray="2 10"
@@ -275,10 +309,10 @@ function Trail({ unit }: { unit: MapUnit }) {
         />
         {nodes.slice(1).map((n, i) => {
           const a = nodes[i]!;
-          const [x1, y1, x2, y2] = [cx(a), cy(i), cx(n), cy(i + 1)];
+          const [x1, y1, x2, y2] = [cx(g, a), cy(g, i), cx(g, n), cy(g, i + 1)];
           const mid = (y1 + y2) / 2;
           const d = `M${x1} ${y1} C${x1} ${mid} ${x2} ${mid} ${x2} ${y2}`;
-          const at = delay(220 + i * 120);
+          const at = delay(900 + i * 200);
           return a.state === "solved" ? (
             // Solved stretches draw themselves in, stop to stop.
             <path
@@ -307,47 +341,47 @@ function Trail({ unit }: { unit: MapUnit }) {
         })}
       </svg>
       {nodes.map((n, row) => (
-        <Stop key={n.index} node={n} row={row} />
+        <Stop key={n.index} node={n} row={row} g={g} />
       ))}
     </div>
   );
 }
 
-function Stop({ node, row }: { node: MapNode; row: number }) {
-  const x = cx(node);
-  const top = cy(row) - NODE / 2;
+function Stop({ node, row, g }: { node: MapNode; row: number; g: Geometry }) {
+  const x = cx(g, node);
+  const top = cy(g, row) - g.node / 2;
   // Put the label on whichever side has more room.
   const labelLeft = wiggle(node.index) > 0;
   const { level, state, difficulty } = node;
 
   const label = (
     <span
-      className={`stop-label absolute top-1/2 w-28 -translate-y-1/2 text-sm leading-tight ${
-        labelLeft ? "right-full mr-4 text-right" : "left-full ml-4"
+      className={`stop-label absolute top-1/2 w-28 -translate-y-1/2 text-sm leading-tight sm:w-36 sm:text-base ${
+        labelLeft ? "right-full mr-4 text-right sm:mr-5" : "left-full ml-4 sm:ml-5"
       }`}
     >
       <span className={`block font-semibold ${state === "unbuilt" ? "text-ink-soft" : ""}`}>
         {difficulty.label}
       </span>
-      <span className="block truncate text-xs text-ink-soft">
+      <span className="block truncate text-xs text-ink-soft sm:text-sm">
         {level ? level.gimmick : "Not built yet"}
       </span>
     </span>
   );
 
   const style: CSSProperties = {
-    left: x - NODE / 2,
+    left: x - g.node / 2,
     top,
-    width: NODE,
-    height: NODE,
-    ...delay(120 + row * 120),
+    width: g.node,
+    height: g.node,
+    ...delay(760 + row * 180),
   };
 
   if (!level)
     return (
       <div className="stop stop-in absolute" style={style}>
         <span className="map-node map-node-locked grid h-full w-full place-items-center">
-          <Lock className="h-6 w-6" aria-hidden="true" />
+          <Lock className="h-[38%] w-[38%]" aria-hidden="true" />
           <span className="sr-only">{difficulty.label}: not built yet</span>
         </span>
         {label}
@@ -364,8 +398,10 @@ function Stop({ node, row }: { node: MapNode; row: number }) {
         </span>
       )}
       <span className="stop-pop" aria-hidden="true">
-        <span className="block font-sans text-sm font-bold text-ink">{level.name}</span>
-        <span className="mt-0.5 flex items-center gap-1 text-xs text-accent">
+        <span className="block font-sans text-sm font-bold text-ink sm:text-base">
+          {level.name}
+        </span>
+        <span className="mt-0.5 flex items-center justify-center gap-1 text-xs text-accent sm:text-sm">
           {solved ? (
             <>
               <RotateCcw className="h-3 w-3" /> Solved · play again
@@ -383,9 +419,9 @@ function Stop({ node, row }: { node: MapNode; row: number }) {
         className={`map-node grid h-full w-full place-items-center map-node-${state}`}
       >
         {solved ? (
-          <Check className="h-7 w-7" strokeWidth={3} aria-hidden="true" />
+          <Check className="h-[44%] w-[44%]" strokeWidth={3} aria-hidden="true" />
         ) : (
-          <Play className="ml-0.5 h-6 w-6" fill="currentColor" aria-hidden="true" />
+          <Play className="ml-[3%] h-[38%] w-[38%]" fill="currentColor" aria-hidden="true" />
         )}
         <span className="sr-only">
           {level.name}, {difficulty.label}

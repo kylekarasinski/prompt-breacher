@@ -41,19 +41,13 @@ function MapPage() {
   return (
     <>
       <TopBar completed={completed.length} total={catalog.length} />
-      <main className="mx-auto max-w-6xl animate-in px-5 py-10 duration-300 fade-in sm:px-8 sm:py-14">
-        <div className="flex flex-wrap items-end justify-between gap-4">
-          <div>
-            <h1 className="text-4xl font-extrabold tracking-[-0.025em]">Your map</h1>
-            <p className="mt-3 max-w-[40rem] text-ink-soft">
-              One attack at a time. Every stop is open, but the trail marks where to go next. Use
-              the arrows, the dots or your ← → keys to switch attacks.
-            </p>
-          </div>
+      <main className="mx-auto max-w-6xl animate-in px-5 py-6 duration-300 fade-in sm:px-8 sm:py-8">
+        <div className="flex flex-wrap items-center justify-between gap-4">
+          <h1 className="text-3xl font-extrabold tracking-[-0.025em] sm:text-4xl">Your map</h1>
           <LevelsTabs />
         </div>
         {/* Wait for saved progress so the map opens on the right unit without sliding. */}
-        <div className="mt-10">
+        <div className="mt-4 sm:mt-2">
           {ready && (
             <ProgressMap
               units={units}
@@ -69,6 +63,10 @@ function MapPage() {
             />
           )}
         </div>
+        <p className="mx-auto mt-4 max-w-md text-center text-sm text-ink-soft">
+          Every stop is open; the trail marks where to go next. Switch attacks with the arrows, the
+          dots, a swipe or <kbd className="kbd">←</kbd> <kbd className="kbd">→</kbd>.
+        </p>
       </main>
     </>
   );

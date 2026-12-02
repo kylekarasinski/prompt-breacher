@@ -239,7 +239,7 @@
   }
   /* Card that rises over a stop on hover or keyboard focus. */
   .stop-pop {
-    @apply absolute rounded-[2px] border bg-sheet bottom-full left-1/2 mb-3 w-52 border-accent/60 px-3 py-2 text-center shadow-[0_14px_30px_-14px_rgb(0_0_0/0.7)];
+    @apply absolute rounded-[2px] border bg-sheet bottom-full left-1/2 mb-3 w-52 sm:w-60 border-accent/60 px-3 py-2 text-center shadow-[0_14px_30px_-14px_rgb(0_0_0/0.7)];
     pointer-events: none;
     opacity: 0;
     translate: -50% 6px;
@@ -254,6 +254,33 @@
     opacity: 1;
     translate: -50% 0;
     scale: 1;
+  }
+
+  /*
+   * The carousel window. It reaches past the card on both sides so sliding
+   * cards fade out at the edges instead of being sliced off, and it clips only
+   * sideways so bubbles, glows and hover cards are never cut vertically.
+   */
+  .map-viewport {
+    --edge: 20px;
+    --fade: 16px;
+    margin-inline: calc(var(--edge) * -1);
+    padding-inline: var(--edge);
+    overflow-x: clip;
+    perspective: 1600px;
+    mask-image: linear-gradient(
+      to right,
+      transparent,
+      #000 var(--fade),
+      #000 calc(100% - var(--fade)),
+      transparent
+    );
+  }
+  @media (min-width: 640px) {
+    .map-viewport {
+      --edge: 48px;
+      --fade: 40px;
+    }
   }
 
   /* Prev / next unit arrows: the chevron nudges toward where it goes. */
@@ -292,7 +319,7 @@
     border-radius: 9999px;
     background: var(--color-redact);
     transition:
-      width 360ms cubic-bezier(0.3, 0.7, 0.2, 1),
+      width 650ms cubic-bezier(0.65, 0, 0.35, 1),
       background-color 240ms ease,
       box-shadow 200ms ease,
       transform 160ms ease;
@@ -332,6 +359,12 @@
   .unit-dot:focus-visible .unit-dot-tip {
     opacity: 1;
     translate: -50% 0;
+  }
+
+  /* A key on the keyboard, for hints. */
+  .kbd {
+    @apply inline-grid min-w-[1.6em] place-items-center rounded-[3px] border border-ink/25 bg-sheet px-1 font-mono text-xs leading-[1.5] text-ink;
+    box-shadow: 0 2px 0 var(--color-rule);
   }
 
   /* View switcher between the level list and the map. */
@@ -490,27 +523,87 @@
   }
 }
 
-/* Map carousel: units slide in the direction of travel; --dir is 1 (next) or -1 (prev). */
-@keyframes unit-in {
-  from {
-    opacity: 0;
-    transform: translateX(calc(var(--dir, 1) * 64px));
-    filter: blur(4px);
-  }
-}
+/*
+ * Map carousel: a 3D swing. The old unit turns away on its vertical axis and
+ * sinks back into the screen; a beat later the new one swings in from the
+ * other side, brightens past normal as it lands ("powers on"), then settles.
+ * --dir is 1 (next) or -1 (previous) and mirrors everything.
+ */
 @keyframes unit-out {
   to {
     opacity: 0;
-    transform: translateX(calc(var(--dir, 1) * -64px));
-    filter: blur(4px);
+    transform: translateX(calc(var(--dir, 1) * -36%)) translateZ(-280px)
+      rotateY(calc(var(--dir, 1) * 50deg));
+    filter: blur(6px) brightness(0.45);
   }
 }
+@keyframes unit-in {
+  0% {
+    opacity: 0;
+    transform: translateX(calc(var(--dir, 1) * 36%)) translateZ(-280px)
+      rotateY(calc(var(--dir, 1) * -50deg));
+    filter: blur(6px) brightness(0.45);
+  }
+  55% {
+    opacity: 1;
+    filter: blur(0) brightness(1.18);
+  }
+  100% {
+    transform: none;
+    filter: none;
+  }
+}
+.unit-in,
+.unit-out {
+  transform-origin: 50% 30%;
+  backface-visibility: hidden;
+}
 .unit-in {
-  animation: unit-in 480ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+  animation: unit-in 1300ms cubic-bezier(0.16, 1, 0.3, 1) 220ms both;
 }
 .unit-out {
   pointer-events: none;
-  animation: unit-out 300ms cubic-bezier(0.4, 0, 1, 1) both;
+  animation: unit-out 850ms cubic-bezier(0.45, 0, 0.75, 0.35) both;
+}
+/* A phosphor scan line sweeps across in the direction of travel. */
+@keyframes unit-scan {
+  0% {
+    left: -160px;
+    opacity: 0;
+  }
+  15%,
+  80% {
+    opacity: 1;
+  }
+  100% {
+    left: 100%;
+    opacity: 0;
+  }
+}
+.unit-scan {
+  position: absolute;
+  inset-block: 0;
+  width: 160px;
+  pointer-events: none;
+  background: linear-gradient(
+    to right,
+    transparent,
+    color-mix(in oklab, var(--color-accent) 10%, transparent) 80%,
+    color-mix(in oklab, var(--color-accent) 70%, transparent) 99%,
+    var(--color-accent)
+  );
+  animation: unit-scan 1200ms cubic-bezier(0.65, 0, 0.35, 1) 80ms both;
+}
+/* The line runs inside a full-width track; mirroring the track reverses the sweep. */
+.unit-scan-track {
+  position: absolute;
+  inset: 0;
+  z-index: 5;
+  overflow: hidden;
+  pointer-events: none;
+}
+.unit-scan-track.is-prev {
+  scale: -1 1;
 }
 /* Stops pop in one after another; the solved trail draws between them. */
 @keyframes stop-in {
@@ -520,7 +613,7 @@
   }
 }
 .stop-in {
-  animation: stop-in 440ms cubic-bezier(0.34, 1.56, 0.64, 1) both;
+  animation: stop-in 560ms cubic-bezier(0.34, 1.4, 0.64, 1) both;
 }
 @keyframes trail-draw {
   from {
@@ -529,7 +622,7 @@
 }
 .trail-draw {
   stroke-dashoffset: 0;
-  animation: trail-draw 520ms cubic-bezier(0.4, 0, 0.2, 1) both;
+  animation: trail-draw 700ms cubic-bezier(0.65, 0, 0.35, 1) both;
 }
 @keyframes trail-fade {
   from {
@@ -537,7 +630,7 @@
   }
 }
 .trail-fade {
-  animation: trail-fade 500ms ease both;
+  animation: trail-fade 700ms ease both;
 }
 @keyframes bar-grow {
   from {
@@ -545,7 +638,7 @@
   }
 }
 .bar-grow {
-  animation: bar-grow 800ms cubic-bezier(0.2, 0.8, 0.2, 1) 180ms both;
+  animation: bar-grow 1200ms cubic-bezier(0.22, 1, 0.36, 1) 800ms both;
 }
 
 /* Wrong answer: a short horizontal shake. */
