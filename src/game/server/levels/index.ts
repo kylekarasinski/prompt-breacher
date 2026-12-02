@@ -15,6 +15,8 @@ import { roleplayMedium, roleplayHard } from "./roleplay-higher";
 import { promptLeakMedium, promptLeakHard } from "./prompt-leak-higher";
 import { spellItDifferentlyMedium, spellItDifferentlyHard } from "./spell-it-differently-higher";
 import { toolHijackMedium, toolHijackHard } from "./tool-hijack-higher";
+import { encodedPayloadEasy } from "./encoded-payload-easy";
+import { encodedPayloadMedium, encodedPayloadHard } from "./encoded-payload-higher";
 import { fakeExamplesMedium, fakeExamplesHard } from "./fake-examples-higher";
 
 /** REGISTER LEVELS HERE. Order doesn't matter; grouping is automatic. */
@@ -40,6 +42,9 @@ export const LEVELS: Level[] = [
   fakeExamplesEasy,
   fakeExamplesMedium,
   fakeExamplesHard,
+  encodedPayloadEasy,
+  encodedPayloadMedium,
+  encodedPayloadHard,
 ];
 
 const diffOrder = (id: string) => DIFFICULTIES.find((d) => d.id === id)?.order ?? 99;

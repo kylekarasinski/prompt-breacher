@@ -159,7 +159,7 @@ describe("parseArgs and selectEntries", () => {
     expect(picked).toEqual([
       { ...ATTACKS.find((a) => a.levelId === "prompt-leak-easy")!, runs: 2 },
     ]);
-    expect(totalRequests(selectEntries(ATTACKS, parseArgs([])))).toBe(105);
+    expect(totalRequests(selectEntries(ATTACKS, parseArgs([])))).toBe(120);
     expect(() => selectEntries(ATTACKS, parseArgs(["--level", "nope"]))).toThrow();
   });
 });

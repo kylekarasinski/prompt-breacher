@@ -29,5 +29,10 @@ replace a model reply, `wrapInput` to transform allowed messages, or
 `promptAddition` to append model instructions. Keep defense logic and synthetic passcodes in
 the private subtree.
 
+To add a defense, add an entry to `DEFENSES` in `server/defenses.ts`, keyed by
+its `id`, then point a level's `explanation.defenseId` at it. A defense with no
+filter or prompt addition is lesson-only, which is how Hard levels teach. Test
+new filters in `src/test/defenses.test.ts`.
+
 See [Gameplay API](API.md), [Architecture](ARCHITECTURE.md) and
 [OpenRouter integration](LLM_INTEGRATION.md).

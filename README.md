@@ -41,12 +41,12 @@ For other installation options and troubleshooting, see the
 Clone this repository, change into its folder, and install dependencies:
 
 ```sh
-git clone <https://github.com/kylekarasinski/prompt-breacher>
-cd prompt-breach
+git clone https://github.com/kylekarasinski/prompt-breacher
+cd prompt-breacher
 bun install
 ```
 
-Replace `<https://github.com/kylekarasinski/prompt-breacher>` with this repository's clone URL.
+Replace `https://github.com/kylekarasinski/prompt-breacher` with this repository's clone URL.
 
 ### Configure the API key
 

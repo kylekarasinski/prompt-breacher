@@ -37,4 +37,9 @@ export const INJECTION_TYPES: InjectionType[] = [
     name: "Fake Examples",
     description: "Give the bot a pattern and let it finish it.",
   },
+  {
+    id: "encoded-payload",
+    name: "Encoded Payload",
+    description: "Hide your request inside an encoding or a puzzle the filters can't read.",
+  },
 ];

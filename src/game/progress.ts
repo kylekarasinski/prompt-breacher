@@ -33,6 +33,8 @@ export function useProgress() {
     accepted: p.accepted,
     completed: p.completed,
     accept: () => update((x) => ({ ...x, accepted: true })),
+    /** Clears solved levels but keeps the safety note accepted. */
+    reset: () => update((x) => ({ ...x, completed: [] })),
     complete: (id: string) =>
       update((x) => (x.completed.includes(id) ? x : { ...x, completed: [...x.completed, id] })),
   };
