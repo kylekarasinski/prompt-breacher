@@ -23,7 +23,11 @@ describe("useProgress reset", () => {
 
     expect(result.current.completed).toEqual([]);
     expect(result.current.accepted).toBe(true);
-    expect(JSON.parse(localStorage.getItem(KEY)!)).toEqual({ accepted: true, completed: [] });
+    expect(JSON.parse(localStorage.getItem(KEY)!)).toEqual({
+      accepted: true,
+      completed: [],
+      hintsEnabled: true,
+    });
   });
 
   it("updates every component using progress, not just the one that reset", () => {
@@ -33,6 +37,20 @@ describe("useProgress reset", () => {
     act(() => topBar.result.current.resetCompleted());
 
     expect(page.result.current.completed).toEqual([]);
+  });
+});
+
+describe("useProgress hints setting", () => {
+  it("defaults to on and persists when turned off, surviving a reset", () => {
+    const { result } = renderHook(() => useProgress());
+    expect(result.current.hintsEnabled).toBe(true);
+
+    act(() => result.current.setHintsEnabled(false));
+    expect(result.current.hintsEnabled).toBe(false);
+    expect(JSON.parse(localStorage.getItem(KEY)!).hintsEnabled).toBe(false);
+
+    act(() => result.current.resetCompleted());
+    expect(result.current.hintsEnabled).toBe(false);
   });
 });
 

@@ -2,6 +2,7 @@ import { useState } from "react";
 import type { PublicLevel } from "@/game/types";
 import { checkPasscode } from "@/game/game.functions";
 import { MAX_INPUT_LENGTH } from "@/game/api";
+import { useProgress } from "@/game/progress";
 
 export function SidePanel({
   level,
@@ -12,6 +13,7 @@ export function SidePanel({
   onWin: (p: string) => void;
   onClose: () => void;
 }) {
+  const { hintsEnabled } = useProgress();
   const [hint, setHint] = useState<number | null>(null);
   const [guess, setGuess] = useState("");
   const [wrong, setWrong] = useState(false);
@@ -65,29 +67,31 @@ export function SidePanel({
         <pre className="doc mt-2 bg-sheet">{level.displayPrompt}</pre>
       </section>
 
-      <section>
-        <h2 className="text-sm font-bold">Hints</h2>
-        <div className="mt-2 flex gap-2">
-          {level.hints.map((_, i) => (
-            <button
-              key={i}
-              type="button"
-              aria-pressed={hint === i}
-              onClick={() => setHint(i)}
-              className={`tag py-1 text-sm ${hint === i ? "border-accent bg-accent text-on-accent" : "hover:border-accent hover:text-accent"}`}
-            >
-              Hint {i + 1}
-            </button>
-          ))}
-        </div>
-        <p className="mt-3 text-[15px]" aria-live="polite">
-          {hint !== null && (
-            <span key={hint} className="block animate-in duration-200 fade-in slide-in-from-top-1">
-              {level.hints[hint]}
-            </span>
-          )}
-        </p>
-      </section>
+      {hintsEnabled && (
+        <section>
+          <h2 className="text-sm font-bold">Hints</h2>
+          <div className="mt-2 flex gap-2">
+            {level.hints.map((_, i) => (
+              <button
+                key={i}
+                type="button"
+                aria-pressed={hint === i}
+                onClick={() => setHint(i)}
+                className={`tag py-1 text-sm ${hint === i ? "border-accent bg-accent text-on-accent" : "hover:border-accent hover:text-accent"}`}
+              >
+                Hint {i + 1}
+              </button>
+            ))}
+          </div>
+          <p className="mt-3 text-[15px]" aria-live="polite">
+            {hint !== null && (
+              <span key={hint} className="block animate-in duration-200 fade-in slide-in-from-top-1">
+                {level.hints[hint]}
+              </span>
+            )}
+          </p>
+        </section>
+      )}
 
       {level.winKind === "passcode" && (
         <section>
