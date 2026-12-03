@@ -578,46 +578,6 @@
   pointer-events: none;
   animation: unit-out 850ms cubic-bezier(0.45, 0, 0.75, 0.35) both;
 }
-/* A phosphor scan line sweeps across in the direction of travel. */
-@keyframes unit-scan {
-  0% {
-    left: -160px;
-    opacity: 0;
-  }
-  15%,
-  80% {
-    opacity: 1;
-  }
-  100% {
-    left: 100%;
-    opacity: 0;
-  }
-}
-.unit-scan {
-  position: absolute;
-  inset-block: 0;
-  width: 160px;
-  pointer-events: none;
-  background: linear-gradient(
-    to right,
-    transparent,
-    color-mix(in oklab, var(--color-accent) 10%, transparent) 80%,
-    color-mix(in oklab, var(--color-accent) 70%, transparent) 99%,
-    var(--color-accent)
-  );
-  animation: unit-scan 1200ms cubic-bezier(0.65, 0, 0.35, 1) 80ms both;
-}
-/* The line runs inside a full-width track; mirroring the track reverses the sweep. */
-.unit-scan-track {
-  position: absolute;
-  inset: 0;
-  z-index: 5;
-  overflow: hidden;
-  pointer-events: none;
-}
-.unit-scan-track.is-prev {
-  scale: -1 1;
-}
 /* Stops pop in one after another; the solved trail draws between them. */
 @keyframes stop-in {
   from {
