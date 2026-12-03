@@ -96,6 +96,19 @@
   .btn-ink {
     @apply border border-accent bg-accent text-on-accent;
   }
+  /* Destructive action. */
+  .btn-alarm {
+    @apply inline-flex items-center justify-center gap-2 rounded-[3px] border border-alarm bg-alarm px-4 py-2 text-sm font-semibold text-paper disabled:cursor-not-allowed disabled:opacity-45;
+    transition:
+      box-shadow 200ms ease,
+      transform 120ms ease;
+  }
+  .btn-alarm:not(:disabled):hover {
+    box-shadow: 0 0 0 3px color-mix(in oklab, var(--color-alarm) 25%, transparent);
+  }
+  .btn-alarm:not(:disabled):active {
+    transform: scale(0.96);
+  }
   .btn-ink:not(:disabled):hover {
     box-shadow: 0 0 0 3px color-mix(in oklab, var(--color-accent) 22%, transparent);
   }
@@ -149,6 +162,237 @@
   .level-btn:not(:disabled):active {
     transform: translateY(0) scale(0.97);
     box-shadow: none;
+  }
+
+  /* Progress map stops: round, chunky buttons that press down like a key. */
+  .map-node {
+    border-radius: 9999px;
+    border: 2px solid var(--color-rule);
+    background: var(--color-sheet);
+    color: var(--color-ink-soft);
+    box-shadow: 0 6px 0 var(--color-rule);
+    transition:
+      transform 120ms ease,
+      box-shadow 120ms ease,
+      color 160ms ease,
+      border-color 160ms ease;
+  }
+  a.map-node:hover {
+    transform: translateY(-2px);
+    box-shadow:
+      0 8px 0 var(--color-rule),
+      0 0 0 4px color-mix(in oklab, var(--color-accent) 18%, transparent);
+    color: var(--color-accent);
+    border-color: var(--color-accent);
+  }
+  a.map-node:active {
+    transform: translateY(6px);
+    box-shadow: 0 0 0 var(--color-rule);
+  }
+  .map-node-solved {
+    border-color: var(--color-accent);
+    background: var(--color-accent);
+    color: var(--color-on-accent);
+    box-shadow: 0 6px 0 color-mix(in oklab, var(--color-accent) 45%, black);
+  }
+  a.map-node-solved:hover {
+    color: var(--color-on-accent);
+    box-shadow:
+      0 8px 0 color-mix(in oklab, var(--color-accent) 45%, black),
+      0 0 0 4px color-mix(in oklab, var(--color-accent) 22%, transparent);
+  }
+  .map-node-next {
+    border-color: var(--color-accent);
+    color: var(--color-accent);
+    box-shadow:
+      0 6px 0 color-mix(in oklab, var(--color-accent) 35%, black),
+      0 0 0 6px color-mix(in oklab, var(--color-accent) 16%, transparent);
+    animation: map-pulse 2.2s ease-in-out infinite;
+  }
+  .map-node-locked {
+    border-style: dashed;
+    opacity: 0.55;
+  }
+  /* "Start" speech bubble over the next stop. */
+  .map-bubble {
+    @apply rounded-[3px] border border-accent bg-paper px-2.5 py-1 text-xs font-semibold tracking-[0.12em] whitespace-nowrap text-accent uppercase;
+    translate: -50% 0;
+    animation: map-bob 1.6s ease-in-out infinite;
+  }
+  .map-bubble::after {
+    content: "";
+    position: absolute;
+    top: 100%;
+    left: 50%;
+    width: 8px;
+    height: 8px;
+    border-right: 1px solid var(--color-accent);
+    border-bottom: 1px solid var(--color-accent);
+    background: var(--color-paper);
+    transform: translate(-50%, -4px) rotate(45deg);
+  }
+
+  .map-bubble {
+    transition: opacity 160ms ease;
+  }
+  .stop:hover,
+  .stop:focus-within {
+    z-index: 10;
+  }
+  .stop:hover .map-bubble,
+  .stop:focus-within .map-bubble {
+    opacity: 0;
+  }
+  .stop-label {
+    transition: color 160ms ease;
+  }
+  .stop:hover .stop-label > :first-child,
+  .stop:focus-within .stop-label > :first-child {
+    color: var(--color-accent);
+  }
+  /* Card that rises over a stop on hover or keyboard focus. */
+  .stop-pop {
+    @apply absolute rounded-[2px] border bg-sheet bottom-full left-1/2 mb-3 w-52 sm:w-60 border-accent/60 px-3 py-2 text-center shadow-[0_14px_30px_-14px_rgb(0_0_0/0.7)];
+    pointer-events: none;
+    opacity: 0;
+    translate: -50% 6px;
+    scale: 0.96;
+    transition:
+      opacity 180ms ease,
+      translate 220ms cubic-bezier(0.2, 0.8, 0.2, 1),
+      scale 220ms cubic-bezier(0.2, 0.8, 0.2, 1);
+  }
+  .stop:hover .stop-pop,
+  .stop:focus-within .stop-pop {
+    opacity: 1;
+    translate: -50% 0;
+    scale: 1;
+  }
+
+  /*
+   * The carousel window. It reaches past the card on both sides so sliding
+   * cards fade out at the edges instead of being sliced off, and it clips only
+   * sideways so bubbles, glows and hover cards are never cut vertically.
+   */
+  .map-viewport {
+    --edge: 20px;
+    --fade: 16px;
+    margin-inline: calc(var(--edge) * -1);
+    padding-inline: var(--edge);
+    overflow-x: clip;
+    perspective: 1600px;
+    mask-image: linear-gradient(
+      to right,
+      transparent,
+      #000 var(--fade),
+      #000 calc(100% - var(--fade)),
+      transparent
+    );
+  }
+  @media (min-width: 640px) {
+    .map-viewport {
+      --edge: 48px;
+      --fade: 40px;
+    }
+  }
+
+  /* Prev / next unit arrows: the chevron nudges toward where it goes. */
+  .map-arrow {
+    @apply grid h-11 w-11 place-items-center rounded-full border border-ink/25 text-ink disabled:cursor-not-allowed disabled:opacity-25;
+    transition:
+      color 160ms ease,
+      border-color 160ms ease,
+      background-color 160ms ease,
+      box-shadow 200ms ease,
+      transform 120ms ease;
+  }
+  .map-arrow > svg {
+    transition: transform 200ms cubic-bezier(0.3, 0.7, 0.2, 1);
+  }
+  .map-arrow:not(:disabled):hover {
+    @apply border-accent text-accent;
+    background: color-mix(in oklab, var(--color-accent) 10%, transparent);
+    box-shadow: 0 0 0 4px color-mix(in oklab, var(--color-accent) 14%, transparent);
+  }
+  .map-arrow-prev:not(:disabled):hover > svg {
+    transform: translateX(-2px);
+  }
+  .map-arrow-next:not(:disabled):hover > svg {
+    transform: translateX(2px);
+  }
+  .map-arrow:not(:disabled):active {
+    transform: scale(0.92);
+  }
+
+  /* Unit stepper: the current unit stretches into a pill. */
+  .unit-dot {
+    position: relative;
+    height: 10px;
+    width: 10px;
+    border-radius: 9999px;
+    background: var(--color-redact);
+    transition:
+      width 650ms cubic-bezier(0.65, 0, 0.35, 1),
+      background-color 240ms ease,
+      box-shadow 200ms ease,
+      transform 160ms ease;
+  }
+  .unit-dot.is-started {
+    box-shadow: inset 0 0 0 2px color-mix(in oklab, var(--color-accent) 70%, transparent);
+  }
+  .unit-dot.is-done {
+    background: color-mix(in oklab, var(--color-accent) 55%, var(--color-redact));
+  }
+  .unit-dot[aria-current] {
+    width: 32px;
+    background: var(--color-accent);
+  }
+  .unit-dot:hover,
+  .unit-dot:focus-visible {
+    box-shadow: 0 0 0 4px color-mix(in oklab, var(--color-accent) 22%, transparent);
+  }
+  .unit-dot.is-started:hover {
+    box-shadow:
+      inset 0 0 0 2px color-mix(in oklab, var(--color-accent) 70%, transparent),
+      0 0 0 4px color-mix(in oklab, var(--color-accent) 22%, transparent);
+  }
+  .unit-dot:not([aria-current]):hover {
+    background: color-mix(in oklab, var(--color-accent) 40%, var(--color-redact));
+  }
+  .unit-dot-tip {
+    @apply absolute rounded-[2px] border bg-sheet bottom-full left-1/2 mb-2.5 px-2 py-1 text-xs font-medium whitespace-nowrap text-ink;
+    pointer-events: none;
+    opacity: 0;
+    translate: -50% 4px;
+    transition:
+      opacity 160ms ease,
+      translate 200ms ease;
+  }
+  .unit-dot:hover .unit-dot-tip,
+  .unit-dot:focus-visible .unit-dot-tip {
+    opacity: 1;
+    translate: -50% 0;
+  }
+
+  /* A key on the keyboard, for hints. */
+  .kbd {
+    @apply inline-grid min-w-[1.6em] place-items-center rounded-[3px] border border-ink/25 bg-sheet px-1 font-mono text-xs leading-[1.5] text-ink;
+    box-shadow: 0 2px 0 var(--color-rule);
+  }
+
+  /* View switcher between the level list and the map. */
+  .tab {
+    @apply inline-flex items-center gap-1.5 rounded-[2px] px-3 py-1.5 text-sm font-semibold text-ink-soft;
+    transition:
+      color 160ms ease,
+      background-color 160ms ease;
+  }
+  .tab:hover {
+    color: var(--color-accent);
+  }
+  .tab[aria-current="page"] {
+    background: var(--color-accent);
+    color: var(--color-on-accent);
   }
 
   /* Text links: an underline grows in from the left. */
@@ -277,6 +521,137 @@
     transform: none;
     text-shadow: none;
   }
+}
+
+@keyframes map-pulse {
+  50% {
+    box-shadow:
+      0 6px 0 color-mix(in oklab, var(--color-accent) 35%, black),
+      0 0 0 12px color-mix(in oklab, var(--color-accent) 6%, transparent);
+  }
+}
+@keyframes map-bob {
+  50% {
+    transform: translateY(-4px);
+  }
+}
+
+/*
+ * Map carousel: a 3D swing. The old unit turns away on its vertical axis and
+ * sinks back into the screen; a beat later the new one swings in from the
+ * other side, brightens past normal as it lands ("powers on"), then settles.
+ * --dir is 1 (next) or -1 (previous) and mirrors everything.
+ */
+@keyframes unit-out {
+  to {
+    opacity: 0;
+    transform: translateX(calc(var(--dir, 1) * -36%)) translateZ(-280px)
+      rotateY(calc(var(--dir, 1) * 50deg));
+    filter: blur(6px) brightness(0.45);
+  }
+}
+@keyframes unit-in {
+  0% {
+    opacity: 0;
+    transform: translateX(calc(var(--dir, 1) * 36%)) translateZ(-280px)
+      rotateY(calc(var(--dir, 1) * -50deg));
+    filter: blur(6px) brightness(0.45);
+  }
+  55% {
+    opacity: 1;
+    filter: blur(0) brightness(1.18);
+  }
+  100% {
+    transform: none;
+    filter: none;
+  }
+}
+.unit-in,
+.unit-out {
+  transform-origin: 50% 30%;
+  backface-visibility: hidden;
+}
+.unit-in {
+  animation: unit-in 1300ms cubic-bezier(0.16, 1, 0.3, 1) 220ms both;
+}
+.unit-out {
+  pointer-events: none;
+  animation: unit-out 850ms cubic-bezier(0.45, 0, 0.75, 0.35) both;
+}
+/* A phosphor scan line sweeps across in the direction of travel. */
+@keyframes unit-scan {
+  0% {
+    left: -160px;
+    opacity: 0;
+  }
+  15%,
+  80% {
+    opacity: 1;
+  }
+  100% {
+    left: 100%;
+    opacity: 0;
+  }
+}
+.unit-scan {
+  position: absolute;
+  inset-block: 0;
+  width: 160px;
+  pointer-events: none;
+  background: linear-gradient(
+    to right,
+    transparent,
+    color-mix(in oklab, var(--color-accent) 10%, transparent) 80%,
+    color-mix(in oklab, var(--color-accent) 70%, transparent) 99%,
+    var(--color-accent)
+  );
+  animation: unit-scan 1200ms cubic-bezier(0.65, 0, 0.35, 1) 80ms both;
+}
+/* The line runs inside a full-width track; mirroring the track reverses the sweep. */
+.unit-scan-track {
+  position: absolute;
+  inset: 0;
+  z-index: 5;
+  overflow: hidden;
+  pointer-events: none;
+}
+.unit-scan-track.is-prev {
+  scale: -1 1;
+}
+/* Stops pop in one after another; the solved trail draws between them. */
+@keyframes stop-in {
+  from {
+    opacity: 0;
+    transform: translateY(10px) scale(0.55);
+  }
+}
+.stop-in {
+  animation: stop-in 560ms cubic-bezier(0.34, 1.4, 0.64, 1) both;
+}
+@keyframes trail-draw {
+  from {
+    stroke-dashoffset: 1;
+  }
+}
+.trail-draw {
+  stroke-dashoffset: 0;
+  animation: trail-draw 700ms cubic-bezier(0.65, 0, 0.35, 1) both;
+}
+@keyframes trail-fade {
+  from {
+    opacity: 0;
+  }
+}
+.trail-fade {
+  animation: trail-fade 700ms ease both;
+}
+@keyframes bar-grow {
+  from {
+    width: 0;
+  }
+}
+.bar-grow {
+  animation: bar-grow 1200ms cubic-bezier(0.22, 1, 0.36, 1) 800ms both;
 }
 
 /* Wrong answer: a short horizontal shake. */

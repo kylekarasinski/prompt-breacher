@@ -1,13 +1,15 @@
 import { Link } from "@tanstack/react-router";
 import { useState } from "react";
-import { ChevronLeft } from "lucide-react";
+import { ChevronLeft, RotateCcw } from "lucide-react";
 import { GAME_NAME } from "@/game/config/chat";
+import { useProgress } from "@/game/progress";
 import { AboutDialog } from "./AboutDialog";
+import { ResetProgressDialog } from "./ResetProgressDialog";
 
 /** The game's name, set in caps. */
 export function Wordmark() {
   return (
-    <span className="wordmark text-[17px] font-extrabold tracking-[0.08em] uppercase">
+    <span className="wordmark text-[17px] font-extrabold tracking-[0.08em] whitespace-nowrap uppercase">
       {GAME_NAME}
     </span>
   );
@@ -23,6 +25,8 @@ export function TopBar({
   back?: boolean;
 }) {
   const [about, setAbout] = useState(false);
+  const [resetting, setResetting] = useState(false);
+  const { resetCompleted } = useProgress();
   return (
     <header className="border-b border-ink/15">
       <div className="mx-auto flex max-w-6xl items-center gap-4 px-5 py-3 sm:px-8">
@@ -41,9 +45,25 @@ export function TopBar({
             <span className="link-line">All levels</span>
           </Link>
         )}
-        <span className="ml-auto text-sm text-ink-soft tabular-nums">
-          {completed} of {total} solved
+        {/* Phones get the short form so the bar stays on one line. */}
+        <span className="ml-auto text-sm whitespace-nowrap text-ink-soft tabular-nums">
+          <span className="sm:hidden" aria-hidden="true">
+            {completed}/{total}
+          </span>
+          <span className="sr-only sm:not-sr-only">
+            {completed} of {total} solved
+          </span>
         </span>
+        <button
+          type="button"
+          onClick={() => setResetting(true)}
+          disabled={completed === 0}
+          title={completed === 0 ? "Nothing to reset yet" : "Mark every level unsolved"}
+          className="link-line inline-flex items-center gap-1 text-sm font-medium text-ink-soft hover:text-alarm disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:text-ink-soft"
+        >
+          <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
+          <span className="sr-only sm:not-sr-only">Reset</span>
+        </button>
         <button
           type="button"
           onClick={() => setAbout(true)}
@@ -53,6 +73,13 @@ export function TopBar({
         </button>
       </div>
       {about && <AboutDialog onClose={() => setAbout(false)} />}
+      {resetting && (
+        <ResetProgressDialog
+          solved={completed}
+          onConfirm={resetCompleted}
+          onClose={() => setResetting(false)}
+        />
+      )}
     </header>
   );
 }

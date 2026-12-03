@@ -2,6 +2,7 @@ import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useEffect } from "react";
 import { Check } from "lucide-react";
 import { TopBar } from "@/components/game/TopBar";
+import { LevelsHeader } from "@/components/game/LevelsTabs";
 import { INJECTION_TYPES } from "@/game/config/injectionTypes";
 import { DIFFICULTIES } from "@/game/config/difficulties";
 import { GAME_NAME } from "@/game/config/chat";
@@ -32,8 +33,8 @@ function LevelSelect() {
   return (
     <>
       <TopBar completed={completed.length} total={catalog.length} />
-      <main className="mx-auto max-w-6xl animate-in px-5 py-10 duration-300 fade-in sm:px-8 sm:py-14">
-        <h1 className="text-4xl font-extrabold tracking-[-0.025em]">Choose a level</h1>
+      <main className="mx-auto max-w-6xl animate-in px-5 py-6 duration-300 fade-in sm:px-8 sm:py-8">
+        <LevelsHeader title="Choose a level" />
         <p className="mt-3 max-w-[40rem] text-ink-soft">
           Pick an attack and a difficulty. Each harder level adds the defense that would have
           stopped you on the one before.
