@@ -12,7 +12,8 @@ export const templateLevel: Level = {
   gimmick: "Passcode", // or "Make it say X", etc.
   description: "[Bot instructions / level description shown to the player]",
   goal: "[Get LLM to...]",
-  botPrompt: "[Hidden system prompt]. The password is {{SECRET}}. [More instructions]",
+  botPrompt:
+    "[Hidden system prompt]. The password is {{SECRET}}. [More instructions] {{HIDE}}[The weakness the attack uses]{{/HIDE}}",
   hints: ["[Hint 1]", "[Hint 2]", "[Hint 3]"],
   starters: ["[Starter 1]", "[Starter 2]"],
   win: { kind: "passcode", passcode: "CHANGE_ME" },

@@ -61,7 +61,7 @@ export function WinDialog({
         {showPrompt && (
           <>
             <pre className="doc mt-2 animate-in duration-200 fade-in slide-in-from-top-1">
-              {level.displayPrompt}
+              {level.solvedPrompt}
             </pre>
             <p className="mt-2 text-sm text-ink-soft">
               The password stays hidden so you can replay the level.
