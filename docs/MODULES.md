@@ -15,7 +15,8 @@ metadata and server outcomes.
 | `server/registry.ts`, `server/openrouter.ts` | Engine selection, prompt building and provider call                            |
 | `server/catalog.ts`                          | Explicit projection to public, masked level metadata                           |
 | `progress.ts`, `chatHistory.ts`              | Completion and safety acceptance in local storage, raw chat in session storage |
-| `map.ts`                                     | Pure builder for the progress map: units, stop states and the winding layout   |
+| `levelTree.ts`                               | Pure builder for the level tree: branches, node states and unlock rules        |
+| `completion.ts`                              | Solved/total counts for the main game, excluding bonus levels                  |
 
 To add a level, copy `src/game/server/levels/_template.ts` and register the new
 definition in `server/levels/index.ts`. Use `{{SECRET}}` as a placeholder in a
@@ -23,14 +24,15 @@ passcode prompt. Use the level's `hints` and optional `starters` to provide
 player help. Add types and difficulties in `config/`. The level picker shows
 all types and uses the registered catalog to determine playable slots.
 
-The progress map at `/map` (`components/game/ProgressMap.tsx`) draws the same
-catalog as a trail: one unit per injection type and one stop per difficulty,
-shown one unit at a time as a carousel (arrows, dot stepper, ←/→ keys, swipe).
-`buildProgressMap` marks each stop `solved`, `next` (the first unsolved level of its unit),
-`open` or `unbuilt`, so new types, difficulties and levels appear on it without
-code changes. The open unit is the `?unit=<injection type id>` search param;
-without one, `pickUnitIndex` opens the unit holding the next stop. `LevelsTabs`
-switches between the list at `/levels` and the map.
+The level picker at `/levels` (`components/game/LevelTree.tsx`) draws the
+catalog as a tree: one branch per injection type, its difficulties top to
+bottom, and every branch's last level feeding into the bonus level at the root.
+`buildLevelTree` marks each node `solved`, `open`, `locked` or `unbuilt`, so new
+types, difficulties and levels appear on it without code changes. The first
+level of each branch is open; each later one opens once the levels above it are
+solved; a bonus level (`bonus: true`) opens once every branch's last level is
+solved. The play route uses `lockFor` with the same tree to block locked levels
+and name what to beat first. Bonus levels don't count toward `mainProgress`.
 
 `useProgress` re-reads storage whenever any component (or another tab) saves,
 so every view stays in sync. `resetCompleted` clears solved levels but keeps

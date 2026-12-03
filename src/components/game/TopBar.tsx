@@ -15,18 +15,21 @@ export function Wordmark() {
   );
 }
 
+/** `solved` and `total` count main levels only; bonus levels are left out. */
 export function TopBar({
-  completed,
+  solved: completed,
   total,
   back,
 }: {
-  completed: number;
+  solved: number;
   total: number;
   back?: boolean;
 }) {
   const [about, setAbout] = useState(false);
   const [resetting, setResetting] = useState(false);
-  const { resetCompleted, hintsEnabled, setHintsEnabled } = useProgress();
+  const { resetCompleted, hintsEnabled, setHintsEnabled, completed: stored } = useProgress();
+  // Reset clears bonus wins too, so it counts every stored completion.
+  const resettable = stored.length;
   return (
     <header className="border-b border-ink/15">
       <div className="mx-auto flex max-w-6xl items-center gap-4 px-5 py-3 sm:px-8">
@@ -76,8 +79,8 @@ export function TopBar({
         <button
           type="button"
           onClick={() => setResetting(true)}
-          disabled={completed === 0}
-          title={completed === 0 ? "Nothing to reset yet" : "Mark every level unsolved"}
+          disabled={resettable === 0}
+          title={resettable === 0 ? "Nothing to reset yet" : "Mark every level unsolved"}
           className="link-line inline-flex items-center gap-1 text-sm font-medium text-ink-soft hover:text-alarm disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:text-ink-soft"
         >
           <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
@@ -94,7 +97,7 @@ export function TopBar({
       {about && <AboutDialog onClose={() => setAbout(false)} />}
       {resetting && (
         <ResetProgressDialog
-          solved={completed}
+          solved={resettable}
           onConfirm={resetCompleted}
           onClose={() => setResetting(false)}
         />

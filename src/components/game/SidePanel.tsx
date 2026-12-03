@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { ChevronDown, ChevronUp } from "lucide-react";
 import type { PublicLevel } from "@/game/types";
 import { checkPasscode } from "@/game/game.functions";
 import { MAX_INPUT_LENGTH } from "@/game/api";
@@ -14,6 +15,8 @@ export function SidePanel({
   onClose: () => void;
 }) {
   const { hintsEnabled } = useProgress();
+  // The instructions name the bot's defenses, so they stay hidden until asked for.
+  const [showPrompt, setShowPrompt] = useState(false);
   const [hint, setHint] = useState<number | null>(null);
   const [guess, setGuess] = useState("");
   const [wrong, setWrong] = useState(false);
@@ -64,7 +67,28 @@ export function SidePanel({
             Hide
           </button>
         </div>
-        <pre className="doc mt-2 bg-sheet">{level.displayPrompt}</pre>
+        <button
+          type="button"
+          aria-expanded={showPrompt}
+          aria-controls="bot-prompt"
+          className="mt-2 flex items-center gap-1 text-sm font-medium text-ink-soft transition-colors hover:text-accent"
+          onClick={() => setShowPrompt(!showPrompt)}
+        >
+          {showPrompt ? "Hide" : "Show"} the instructions{" "}
+          {showPrompt ? <ChevronUp className="h-4 w-4" /> : <ChevronDown className="h-4 w-4" />}
+        </button>
+        {showPrompt ? (
+          <pre
+            id="bot-prompt"
+            className="doc mt-2 animate-in bg-sheet duration-200 fade-in slide-in-from-top-1"
+          >
+            {level.displayPrompt}
+          </pre>
+        ) : (
+          <p className="mt-1 text-sm text-ink-soft">
+            They reveal how the bot is defended. Try without them first.
+          </p>
+        )}
       </section>
 
       {hintsEnabled && (
@@ -85,7 +109,10 @@ export function SidePanel({
           </div>
           <p className="mt-3 text-[15px]" aria-live="polite">
             {hint !== null && (
-              <span key={hint} className="block animate-in duration-200 fade-in slide-in-from-top-1">
+              <span
+                key={hint}
+                className="block animate-in duration-200 fade-in slide-in-from-top-1"
+              >
                 {level.hints[hint]}
               </span>
             )}

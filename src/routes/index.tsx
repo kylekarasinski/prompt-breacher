@@ -32,7 +32,7 @@ function Welcome() {
             <br />
             <span className="caret">Then learn the fix.</span>
           </h1>
-          <p className="mt-6 max-w-[34rem] text-lg text-ink-soft">{INTRO_TEXT}</p>
+          <p className="mt-6 max-w-136 text-lg text-ink-soft">{INTRO_TEXT}</p>
           <SafetyNote />
           <button
             type="button"

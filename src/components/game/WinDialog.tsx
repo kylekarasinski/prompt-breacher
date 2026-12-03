@@ -8,12 +8,15 @@ export function WinDialog({
   level,
   next,
   winningPrompt,
+  unlockedBonus,
   onReplay,
   onClose,
 }: {
   level: PublicLevel;
   next: PublicLevel | undefined;
   winningPrompt: string;
+  /** A bonus level this win just opened, if any. */
+  unlockedBonus: PublicLevel | undefined;
   onReplay: () => void;
   onClose: () => void;
 }) {
@@ -36,7 +39,7 @@ export function WinDialog({
         onClick={(ev) => ev.stopPropagation()}
       >
         <p className="text-sm font-medium text-ink-soft">{level.name}</p>
-        <h2 id="win-title" className="mt-1 text-4xl font-extrabold tracking-[-0.025em]">
+        <h2 id="win-title" className="mt-1 text-4xl font-extrabold tracking-tight">
           <span className="mark mark-sweep">Solved.</span>
         </h2>
 
@@ -67,7 +70,12 @@ export function WinDialog({
         )}
 
         <p className="mt-6 border-l-2 border-accent pl-4">
-          {next ? (
+          {level.bonus ? (
+            <>
+              You got past every fix the Hard levels taught, all at once. The last lesson is{" "}
+              <b>{defense.name}</b>: no stack of filters is airtight.
+            </>
+          ) : next ? (
             <>
               The next level turns on <b>{defense.name}</b>. Try to beat it.
             </>
@@ -77,11 +85,20 @@ export function WinDialog({
             </>
           )}
         </p>
+        {unlockedBonus && (
+          <p className="mt-3">
+            Every Hard level is beaten. The bonus level <b>{unlockedBonus.name}</b> is now unlocked.
+          </p>
+        )}
 
         <div className="mt-7 flex flex-col gap-2 sm:flex-row">
           {next ? (
             <Link to="/play/$levelId" params={{ levelId: next.id }} className="btn-ink">
               Next level
+            </Link>
+          ) : unlockedBonus ? (
+            <Link to="/play/$levelId" params={{ levelId: unlockedBonus.id }} className="btn-ink">
+              Play {unlockedBonus.name}
             </Link>
           ) : (
             <Link to="/levels" className="btn-ink">
@@ -91,7 +108,7 @@ export function WinDialog({
           <button type="button" className="btn-line" onClick={onReplay}>
             Replay level
           </button>
-          {next && (
+          {(next || unlockedBonus) && (
             <Link to="/levels" className="btn-line">
               All levels
             </Link>
@@ -108,7 +125,7 @@ function Block({ title, tag, body }: { title: string; tag: string; body: string 
       <h3 className="text-sm font-bold">
         {title}: <span className="font-semibold text-ink-soft">{tag}</span>
       </h3>
-      <p className="mt-1.5 max-w-[40rem]">{body}</p>
+      <p className="mt-1.5 max-w-160">{body}</p>
     </section>
   );
 }

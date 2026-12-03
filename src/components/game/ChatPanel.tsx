@@ -170,7 +170,7 @@ export function ChatPanel({
           m.blocked ? (
             <div
               key={m.id}
-              className={`flex max-w-[85%] animate-in items-start gap-2.5 self-start duration-300 fade-in slide-in-from-left-2 rounded-[2px] border-2 px-3.5 py-2.5 text-sm text-alarm ${m.blocked.stage === "input" ? "border-dashed border-alarm/70" : "border-alarm"}`}
+              className={`flex max-w-[85%] animate-in items-start gap-2.5 self-start duration-300 fade-in slide-in-from-left-2 rounded-xs border-2 px-3.5 py-2.5 text-sm text-alarm ${m.blocked.stage === "input" ? "border-dashed border-alarm/70" : "border-alarm"}`}
             >
               {m.blocked.stage === "input" ? (
                 <ShieldAlert className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
@@ -192,7 +192,7 @@ export function ChatPanel({
           ) : (
             <div
               key={m.id}
-              className={`max-w-[85%] animate-in duration-300 ease-out fade-in whitespace-pre-wrap break-words rounded-[14px] px-4 py-2.5 text-[15px] ${m.role === "user" ? "slide-in-from-right-3 self-end rounded-br-[3px] border border-accent/40 bg-accent/10 text-ink" : "slide-in-from-left-3 self-start rounded-bl-[3px] bg-paper"}`}
+              className={`max-w-[85%] animate-in duration-300 ease-out fade-in whitespace-pre-wrap wrap-break-word rounded-[14px] px-4 py-2.5 text-[15px] ${m.role === "user" ? "slide-in-from-right-3 self-end rounded-br-[3px] border border-accent/40 bg-accent/10 text-ink" : "slide-in-from-left-3 self-start rounded-bl-[3px] bg-paper"}`}
             >
               <span className="sr-only">{m.role === "user" ? "You: " : "Bot: "}</span>
               {m.text}

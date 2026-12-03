@@ -16,6 +16,14 @@ export const publicCatalog: PublicLevel[] = LEVELS.map((level) => {
   const { technique, whyItWorked, defenseId, howToDefend } = level.explanation;
   const taughtDefense = getDefense(defenseId);
   if (!taughtDefense) throw new Error("Unregistered level defense");
+  if (level.defenseIds && defenses.length !== level.defenseIds.length)
+    throw new Error("Unregistered active defense");
+  // Prompt checks run once at startup, so a level that breaks one is never served.
+  const systemPrompt = buildSystemPrompt(level, defenses);
+  for (const defense of defenses) {
+    const problem = defense.checkPrompt?.(systemPrompt, level);
+    if (problem) throw new Error(`${level.id}: ${problem}`);
+  }
   return {
     id,
     injectionTypeId,
@@ -26,6 +34,7 @@ export const publicCatalog: PublicLevel[] = LEVELS.map((level) => {
     goal,
     hints,
     ...(starters ? { starters } : {}),
+    ...(level.bonus ? { bonus: true } : {}),
     displayPrompt: buildSystemPrompt(level, defenses, true),
     winKind: level.win.kind,
     defenses: defenses.map(publicDefense),

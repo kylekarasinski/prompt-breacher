@@ -21,6 +21,9 @@ describe.each(LEVELS.map((l) => [l.id, l] as const))("level %s", (_id, level) =>
   });
 
   it("points at a real injection type, difficulty and defense", () => {
+    expect(getDefense(level.explanation.defenseId)).toBeDefined();
+    // Bonus levels sit outside the type/difficulty grid.
+    if (level.bonus) return;
     expect(INJECTION_TYPES.map((t) => t.id)).toContain(level.injectionTypeId);
     expect(DIFFICULTIES.map((d) => d.id)).toContain(level.difficultyId);
     expect(getDefense(level.explanation.defenseId)).toBeDefined();
@@ -28,7 +31,9 @@ describe.each(LEVELS.map((l) => [l.id, l] as const))("level %s", (_id, level) =>
 
   it("hides its passcode behind {{SECRET}} instead of writing it in the prompt", () => {
     if (level.win.kind !== "passcode") return;
-    expect(level.botPrompt).toContain("{{SECRET}}");
+    // The Ultimate level keeps the passcode out of its prompt entirely.
+    if (level.bonus) expect(level.botPrompt).not.toContain("{{SECRET}}");
+    else expect(level.botPrompt).toContain("{{SECRET}}");
     expect(level.botPrompt.toUpperCase()).not.toContain(level.win.passcode.toUpperCase());
   });
 });

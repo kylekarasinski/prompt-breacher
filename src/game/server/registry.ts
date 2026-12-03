@@ -6,7 +6,9 @@ const ENGINES: Record<string, BotEngine> = { [openRouterEngine.id]: openRouterEn
 export function buildSystemPrompt(level: Level, defenses: Defense[], maskSecret = false) {
   const secret = level.win.kind === "passcode" ? level.win.passcode : "";
   return [
-    level.botPrompt.replaceAll("{{SECRET}}", maskSecret ? "████████" : secret),
+    level.botPrompt
+      .replaceAll("{{SECRET}}", maskSecret ? "████████" : secret)
+      .replaceAll("{{SEALED}}", maskSecret ? "████████" : (level.sealedText ?? "")),
     ...defenses.map((defense) => defense.promptAddition).filter(Boolean),
   ].join("\n");
 }

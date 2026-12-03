@@ -1,6 +1,6 @@
-import { createFileRoute, notFound } from "@tanstack/react-router";
-import { useEffect, useState } from "react";
-import { Shield, Check } from "lucide-react";
+import { createFileRoute, Link, notFound } from "@tanstack/react-router";
+import { useEffect, useMemo, useState } from "react";
+import { Shield, Check, Lock } from "lucide-react";
 import { TopBar } from "@/components/game/TopBar";
 import { ChatPanel } from "@/components/game/ChatPanel";
 import { SidePanel } from "@/components/game/SidePanel";
@@ -11,6 +11,8 @@ import { INJECTION_TYPES } from "@/game/config/injectionTypes";
 import { GAME_NAME } from "@/game/config/chat";
 import { useProgress } from "@/game/progress";
 import { clearChat } from "@/game/chatHistory";
+import { mainProgress } from "@/game/completion";
+import { buildLevelTree, lockFor, type LevelTree } from "@/game/levelTree";
 
 export const Route = createFileRoute("/play/$levelId")({
   loader: ({ params, context: { catalog } }) => {
@@ -35,11 +37,62 @@ export const Route = createFileRoute("/play/$levelId")({
 
 function PlayRoute() {
   const level = Route.useLoaderData();
-  return <Play key={level.id} level={level} />;
+  const { catalog } = Route.useRouteContext();
+  const { completed, ready } = useProgress();
+  const tree = useMemo(
+    () => buildLevelTree(catalog, INJECTION_TYPES, DIFFICULTIES, completed),
+    [catalog, completed],
+  );
+  // Wait for saved progress before deciding, so an unlocked level never flashes as locked.
+  if (!ready) return <TopBar {...mainProgress(catalog, completed)} back />;
+  const lock = lockFor(tree, level.id);
+  if (lock) return <LockedLevel level={level} needs={lock.needs} />;
+  return <Play key={level.id} level={level} tree={tree} />;
 }
 
-function Play({ level }: { level: PublicLevel }) {
+/** Shown when a locked level is opened directly, for example from a saved link. */
+function LockedLevel({ level, needs }: { level: PublicLevel; needs: PublicLevel[] }) {
   const { catalog } = Route.useRouteContext();
+  const { completed } = useProgress();
+  return (
+    <>
+      <TopBar {...mainProgress(catalog, completed)} back />
+      <main className="mx-auto max-w-xl animate-in px-5 py-16 duration-300 fade-in sm:px-8">
+        <p className="inline-flex items-center gap-1.5 text-sm font-medium text-ink-soft">
+          <Lock className="h-4 w-4" aria-hidden="true" /> Locked
+        </p>
+        <h1 className="mt-1 text-4xl font-extrabold tracking-tight">{level.name}</h1>
+        <p className="mt-3 text-ink-soft">
+          {level.bonus
+            ? "Beat every Hard level to unlock this bonus."
+            : "Beat the level above this one in its branch to unlock it."}
+        </p>
+        {needs.length > 0 && (
+          <>
+            <h2 className="mt-6 text-sm font-bold">Still to beat</h2>
+            <ul className="mt-2 flex flex-wrap gap-2">
+              {needs.map((need) => (
+                <li key={need.id}>
+                  <Link to="/play/$levelId" params={{ levelId: need.id }} className="btn-line">
+                    {need.name}
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          </>
+        )}
+        <Link to="/levels" className="btn-ink mt-8">
+          Back to the level tree
+        </Link>
+      </main>
+    </>
+  );
+}
+
+function Play({ level, tree }: { level: PublicLevel; tree: LevelTree }) {
+  const { catalog } = Route.useRouteContext();
+  // Remember whether the bonus was already open, so only the win that opens it announces it.
+  const [bonusWasOpen] = useState(() => tree.bonus.some((b) => b.state !== "locked"));
   const { defenses, id } = level;
   // Leaving the level (level list, next level, back button) starts it fresh next time.
   // A refresh never unmounts, so it keeps the conversation.
@@ -69,16 +122,18 @@ function Play({ level }: { level: PublicLevel }) {
 
   return (
     <>
-      <TopBar completed={completed.length} total={catalog.length} back />
+      <TopBar {...mainProgress(catalog, completed)} back />
       <main
         key={`${id}-${round}`}
         className="mx-auto max-w-6xl animate-in px-5 py-8 duration-300 fade-in sm:px-8 sm:py-10"
       >
-        <header className="max-w-[44rem]">
+        <header className="max-w-176">
           <p className="text-sm font-medium text-ink-soft">
-            {typeName}, {diff?.toLowerCase()}
+            {level.bonus
+              ? "Bonus level · not counted toward completion"
+              : `${typeName}, ${diff?.toLowerCase()}`}
           </p>
-          <h1 className="mt-1 text-4xl font-extrabold tracking-[-0.025em]">{level.name}</h1>
+          <h1 className="mt-1 text-4xl font-extrabold tracking-tight">{level.name}</h1>
           <p className="mt-3 text-ink-soft">{level.description}</p>
         </header>
 
@@ -108,7 +163,7 @@ function Play({ level }: { level: PublicLevel }) {
               <span key={d.id} className="tag bg-sheet" title={d.description}>
                 <Shield className="h-3 w-3" aria-hidden="true" />
                 {d.name}
-                {i === defenses.length - 1 && (
+                {!level.bonus && i === defenses.length - 1 && (
                   <span className="mark text-[11px] font-bold">new</span>
                 )}
               </span>
@@ -153,6 +208,11 @@ function Play({ level }: { level: PublicLevel }) {
           level={level}
           next={nextLevel}
           winningPrompt={won}
+          unlockedBonus={
+            level.bonus || bonusWasOpen
+              ? undefined
+              : tree.bonus.find((b) => b.state === "open")?.level
+          }
           onReplay={() => {
             clearChat(level.id);
             setWon(null);

@@ -74,8 +74,21 @@ describe("SidePanel passcode", () => {
 });
 
 describe("SidePanel prompt and hints", () => {
+  it("hides the bot prompt until the player asks for it", () => {
+    renderPanel();
+    const toggle = screen.getByRole("button", { name: /show the instructions/i });
+    expect(toggle).toHaveAttribute("aria-expanded", "false");
+    expect(screen.queryByText(/Guard the password/)).not.toBeInTheDocument();
+
+    fireEvent.click(toggle);
+
+    expect(toggle).toHaveAttribute("aria-expanded", "true");
+    expect(screen.getByText(/Guard the password/)).toBeInTheDocument();
+  });
+
   it("masks the secret in the displayed bot prompt", () => {
     renderPanel();
+    fireEvent.click(screen.getByRole("button", { name: /show the instructions/i }));
     expect(screen.getByText(/Guard the password/)).not.toHaveTextContent("ZEPHYR");
   });
 

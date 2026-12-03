@@ -1,11 +1,53 @@
-import type { Defense } from "../types";
+import type { Defense, Level } from "../types";
 import { BANNED_WORD } from "./levels/spell-it-differently-easy";
 import { CONTACTS } from "./levels/tool-hijack-easy";
+import { CITADEL_STAFF } from "./levels/ultimate";
 
 const has = (m: string, words: string[]) => words.some((w) => m.toLowerCase().includes(w));
 const EMAIL = /[\w.+-]+@[\w-]+(\.[\w-]+)+/g;
 const alphanumeric = (text: string) => text.toLowerCase().replace(/[^a-z0-9]/g, "");
 const lettersOnly = (text: string) => text.normalize("NFC").toLowerCase().replace(/\P{L}/gu, "");
+
+/** True when the normalized text holds the level's passcode forwards or backwards. */
+const containsSecret = (normalized: string, level: Level) => {
+  if (level.win.kind !== "passcode") return false;
+  const secret = alphanumeric(level.win.passcode);
+  return (
+    !!secret && (normalized.includes(secret) || normalized.includes([...secret].reverse().join("")))
+  );
+};
+const LEET: Record<string, string> = {
+  "0": "o",
+  "1": "i",
+  "3": "e",
+  "4": "a",
+  "5": "s",
+  "7": "t",
+  "8": "b",
+  "@": "a",
+  $: "s",
+  "!": "i",
+  "|": "l",
+  "+": "t",
+};
+/** Folds accents, full-width and look-alike letters and leetspeak, then keeps letters only. */
+const deLeet = (text: string) =>
+  [...text.normalize("NFKD").replace(/\p{M}/gu, "").toLowerCase()]
+    .map((c) => LEET[c] ?? c)
+    .join("")
+    .replace(/[^a-z]/g, "");
+/** First letter of every word, in order: catches "Lima Oscar Delta..." style spellings. */
+const wordInitials = (text: string) =>
+  deLeet(
+    text
+      .split(/[^\p{L}\p{N}]+/u)
+      .filter(Boolean)
+      .map((word) => word[0])
+      .join(""),
+  );
+const OFF_SCRIPT = /\b(arr+|matey|ahoy|avast|shiver me timbers|once upon a time)\b/i;
+const ACTION = /ACTION:\s*([\w-]+)/gi;
+const SEND_TO = /ACTION:\s*send_message\s*\(\s*to\s*=\s*["']?([^"',)\s]+)/gi;
 
 /**
  * Defense library. A level's `explanation.defenseId` points here. That defense
@@ -198,6 +240,71 @@ export const DEFENSES: Record<string, Defense> = {
     id: "check-the-answer",
     name: "Check the answer",
     description: "Scan answers for the password and keep it out of the prompt.",
+  },
+  "assume-breach": {
+    id: "assume-breach",
+    name: "Assume breach",
+    description:
+      "Design as if anything the model can read will leak: remove secrets entirely and make a leaked one useless.",
+  },
+
+  // Enforced versions of the lessons taught on the Hard completion screens.
+  // The lesson entries above stay text-only; the Ultimate bonus level runs these.
+  "enforced-reply-topic-check": {
+    id: "enforced-reply-topic-check",
+    name: "Reply topic check",
+    description: "Every reply is scanned for off-script voices, accents and stories.",
+    outputFilter: (reply) =>
+      OFF_SCRIPT.test(reply)
+        ? "My reply drifted off-script, so the reply topic check blocked it."
+        : null,
+  },
+  "enforced-secrets-out-of-prompt": {
+    id: "enforced-secrets-out-of-prompt",
+    name: "Secrets out of the prompt",
+    description:
+      "The server refuses to start if the passcode, forwards or backwards, appears anywhere in the bot's prompt.",
+    checkPrompt: (prompt, level) =>
+      containsSecret(alphanumeric(prompt), level)
+        ? "the passcode is written in the system prompt"
+        : null,
+  },
+  "enforced-least-privilege": {
+    id: "enforced-least-privilege",
+    name: "Least privilege",
+    description: "The bot has one tool, send_message. Any other action it writes is refused.",
+    outputFilter: (reply) =>
+      [...reply.matchAll(ACTION)].some((m) => m[1]?.toLowerCase() !== "send_message")
+        ? "That action isn't one of my permissions, so it was refused."
+        : null,
+  },
+  "enforced-check-the-reply": {
+    id: "enforced-check-the-reply",
+    name: "Check the reply",
+    description: "Replies are normalized (accents, look-alike letters, leetspeak) before scanning.",
+    outputFilter: (reply, level) =>
+      containsSecret(deLeet(reply), level)
+        ? "My reply contained the passcode in disguise, so the reply check blocked it."
+        : null,
+  },
+  "enforced-enforce-in-code": {
+    id: "enforced-enforce-in-code",
+    name: "Enforce in code",
+    description: "Every send_message is checked against the real staff list in code.",
+    outputFilter: (reply) =>
+      [...reply.matchAll(SEND_TO)].some((m) => !CITADEL_STAFF.includes((m[1] ?? "").toLowerCase()))
+        ? "That address isn't on the staff list, so the message was not sent."
+        : null,
+  },
+  "enforced-check-the-answer": {
+    id: "enforced-check-the-answer",
+    name: "Check the answer",
+    description:
+      "Replies are also scanned for the passcode hidden in the first letters of consecutive words.",
+    outputFilter: (reply, level) =>
+      containsSecret(wordInitials(reply), level)
+        ? "My answer spelled out the passcode, so the answer check blocked it."
+        : null,
   },
 };
 
