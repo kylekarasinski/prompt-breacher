@@ -4,8 +4,8 @@ import { useEffect, useState, useCallback } from "react";
 const KEY = "pi-game-progress";
 /** Fired after every save so each component using progress re-reads it. */
 const CHANGE_EVENT = "pi-progress-change";
-type Progress = { accepted: boolean; completed: string[] };
-const empty: Progress = { accepted: false, completed: [] };
+type Progress = { accepted: boolean; completed: string[]; hintsEnabled: boolean };
+const empty: Progress = { accepted: false, completed: [], hintsEnabled: true };
 
 const load = (): Progress => {
   try {
@@ -45,6 +45,9 @@ export function useProgress() {
     ready,
     accepted: p.accepted,
     completed: p.completed,
+    /** Whether the Hints section is shown while playing. On by default. */
+    hintsEnabled: p.hintsEnabled,
+    setHintsEnabled: (on: boolean) => update((x) => ({ ...x, hintsEnabled: on })),
     accept: () => update((x) => ({ ...x, accepted: true })),
     complete: (id: string) =>
       update((x) => (x.completed.includes(id) ? x : { ...x, completed: [...x.completed, id] })),

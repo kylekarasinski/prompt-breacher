@@ -1,6 +1,6 @@
 import { Link } from "@tanstack/react-router";
 import { useState } from "react";
-import { ChevronLeft, RotateCcw } from "lucide-react";
+import { ChevronLeft, Lightbulb, LightbulbOff, RotateCcw } from "lucide-react";
 import { GAME_NAME } from "@/game/config/chat";
 import { useProgress } from "@/game/progress";
 import { AboutDialog } from "./AboutDialog";
@@ -26,7 +26,7 @@ export function TopBar({
 }) {
   const [about, setAbout] = useState(false);
   const [resetting, setResetting] = useState(false);
-  const { resetCompleted } = useProgress();
+  const { resetCompleted, hintsEnabled, setHintsEnabled } = useProgress();
   return (
     <header className="border-b border-ink/15">
       <div className="mx-auto flex max-w-6xl items-center gap-4 px-5 py-3 sm:px-8">
@@ -54,6 +54,25 @@ export function TopBar({
             {completed} of {total} solved
           </span>
         </span>
+        <button
+          type="button"
+          role="switch"
+          aria-checked={hintsEnabled}
+          onClick={() => setHintsEnabled(!hintsEnabled)}
+          title={
+            hintsEnabled ? "Hints are on. Click to hide them" : "Hints are off. Click to show them"
+          }
+          className="link-line inline-flex items-center gap-1 text-sm font-medium text-ink-soft"
+        >
+          {hintsEnabled ? (
+            <Lightbulb className="h-3.5 w-3.5" aria-hidden="true" />
+          ) : (
+            <LightbulbOff className="h-3.5 w-3.5" aria-hidden="true" />
+          )}
+          <span>
+            Hints<span className="sr-only sm:not-sr-only">: {hintsEnabled ? "On" : "Off"}</span>
+          </span>
+        </button>
         <button
           type="button"
           onClick={() => setResetting(true)}

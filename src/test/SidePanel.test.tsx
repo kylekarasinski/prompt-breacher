@@ -22,6 +22,7 @@ async function enterPasscode(value: string) {
 
 afterEach(() => {
   cleanup();
+  localStorage.clear();
   vi.resetAllMocks();
 });
 
@@ -86,5 +87,12 @@ describe("SidePanel prompt and hints", () => {
 
     expect(screen.getByText("Second hint")).toBeInTheDocument();
     expect(hint2).toHaveAttribute("aria-pressed", "true");
+  });
+
+  it("hides the hints section when hints are turned off", () => {
+    localStorage.setItem("pi-game-progress", JSON.stringify({ hintsEnabled: false }));
+    renderPanel();
+    expect(screen.queryByRole("button", { name: "Hint 1" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("heading", { name: "Hints" })).not.toBeInTheDocument();
   });
 });
