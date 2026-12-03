@@ -81,7 +81,8 @@ export function WinDialog({
             </>
           ) : (
             <>
-              Harder levels of this attack will add <b>{defense.name}</b>.
+              That was the last level of this attack. The final fix it teaches is{" "}
+              <b>{defense.name}</b>.
             </>
           )}
         </p>
