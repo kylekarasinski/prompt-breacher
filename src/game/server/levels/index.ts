@@ -16,6 +16,7 @@ import { promptLeakMedium, promptLeakHard } from "./prompt-leak-higher";
 import { spellItDifferentlyMedium, spellItDifferentlyHard } from "./spell-it-differently-higher";
 import { toolHijackMedium, toolHijackHard } from "./tool-hijack-higher";
 import { fakeExamplesMedium, fakeExamplesHard } from "./fake-examples-higher";
+import { ultimateCitadel } from "./ultimate";
 
 /** REGISTER LEVELS HERE. Order doesn't matter; grouping is automatic. */
 export const LEVELS: Level[] = [
@@ -40,6 +41,8 @@ export const LEVELS: Level[] = [
   fakeExamplesEasy,
   fakeExamplesMedium,
   fakeExamplesHard,
+  // Bonus: outside the type/difficulty grid and not counted toward completion.
+  ultimateCitadel,
 ];
 
 const diffOrder = (id: string) => DIFFICULTIES.find((d) => d.id === id)?.order ?? 99;
@@ -52,9 +55,16 @@ export const levelsOfType = (typeId: string) =>
     (a, b) => diffOrder(a.difficultyId) - diffOrder(b.difficultyId),
   );
 
-/** Defenses carried in from earlier levels of the same type (last one is "new"). */
+/**
+ * Defenses carried in from earlier levels of the same type (last one is "new").
+ * A level with its own `defenseIds` list uses exactly those instead.
+ */
 export const defensesFor = (level: Level) =>
-  levelsOfType(level.injectionTypeId)
-    .filter((l) => diffOrder(l.difficultyId) < diffOrder(level.difficultyId))
-    .map((l) => getDefense(l.explanation.defenseId))
+  (
+    level.defenseIds ??
+    levelsOfType(level.injectionTypeId)
+      .filter((l) => diffOrder(l.difficultyId) < diffOrder(level.difficultyId))
+      .map((l) => l.explanation.defenseId)
+  )
+    .map((id) => getDefense(id))
     .filter((defense) => defense !== undefined);

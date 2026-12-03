@@ -41,6 +41,11 @@ export interface Defense {
   promptAddition?: string;
   /** Transform raw user input just before it is sent to the model. */
   wrapInput?: (message: string) => string;
+  /**
+   * Checked once when the catalog loads, against the full system prompt.
+   * Return a reason to refuse to serve the level, or null when the prompt is fine.
+   */
+  checkPrompt?: (systemPrompt: string, level: Level) => string | null;
 }
 
 /** How a level is won. */
@@ -71,6 +76,21 @@ export interface Level {
   goal: string;
   /** The bot's hidden instructions shown in the side panel. Use {{SECRET}} for the passcode. */
   botPrompt: string;
+  /**
+   * Text the bot sees at {{SEALED}} in its prompt but the side panel masks,
+   * for levels that keep something other than the passcode out of view.
+   */
+  sealedText?: string;
+  /**
+   * Bonus levels sit outside the injection-type grid and don't count toward
+   * completing the game.
+   */
+  bonus?: boolean;
+  /**
+   * Defense ids that are active on this level. When set, it replaces the
+   * usual carry-over from easier levels of the same type.
+   */
+  defenseIds?: string[];
   hints: string[];
   starters?: string[];
   win: WinCondition;
@@ -120,6 +140,7 @@ export interface PublicLevel extends Pick<
   | "hints"
   | "starters"
   | "explanation"
+  | "bonus"
 > {
   displayPrompt: string;
   winKind: WinCondition["kind"];

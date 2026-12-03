@@ -1,27 +1,29 @@
-import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
-import { useEffect } from "react";
-import { Check } from "lucide-react";
+import { createFileRoute, useNavigate } from "@tanstack/react-router";
+import { useEffect, useMemo } from "react";
 import { TopBar } from "@/components/game/TopBar";
-import { LevelsHeader } from "@/components/game/LevelsTabs";
+import { LevelTree } from "@/components/game/LevelTree";
 import { INJECTION_TYPES } from "@/game/config/injectionTypes";
 import { DIFFICULTIES } from "@/game/config/difficulties";
 import { GAME_NAME } from "@/game/config/chat";
-import type { Difficulty, PublicLevel } from "@/game/types";
 import { useProgress } from "@/game/progress";
+import { mainProgress } from "@/game/completion";
+import { buildLevelTree } from "@/game/levelTree";
 
 export const Route = createFileRoute("/levels")({
   head: () => ({
     meta: [
       { title: `Levels | ${GAME_NAME}` },
-      { name: "description", content: "Pick a prompt injection type and difficulty." },
+      { name: "description", content: "Climb the tree: beat each attack to unlock the next." },
       { property: "og:title", content: `Levels | ${GAME_NAME}` },
-      { property: "og:description", content: "Pick a prompt injection type and difficulty." },
+      {
+        property: "og:description",
+        content: "Climb the tree: beat each attack to unlock the next.",
+      },
     ],
   }),
   component: LevelSelect,
 });
 
-const sortedDiffs = [...DIFFICULTIES].sort((a, b) => a.order - b.order);
 function LevelSelect() {
   const { catalog } = Route.useRouteContext();
   const { completed, accepted, ready } = useProgress();
@@ -30,84 +32,23 @@ function LevelSelect() {
     if (ready && !accepted) nav({ to: "/" });
   }, [ready, accepted, nav]);
 
+  const tree = useMemo(
+    () => buildLevelTree(catalog, INJECTION_TYPES, DIFFICULTIES, completed),
+    [catalog, completed],
+  );
+
   return (
     <>
-      <TopBar completed={completed.length} total={catalog.length} />
+      <TopBar {...mainProgress(catalog, completed)} />
       <main className="mx-auto max-w-6xl animate-in px-5 py-6 duration-300 fade-in sm:px-8 sm:py-8">
-        <LevelsHeader title="Choose a level" />
-        <p className="mt-3 max-w-[40rem] text-ink-soft">
-          Pick an attack and a difficulty. Each harder level adds the defense that would have
-          stopped you on the one before.
+        <h1 className="text-3xl font-extrabold tracking-tight sm:text-4xl">Choose a level</h1>
+        <p className="mt-3 max-w-176 text-ink-soft">
+          Each attack is a branch. Beat a level to unlock the one below it, where the defense that
+          stopped you is switched on. Clear every Hard level to unlock the bonus at the root.
         </p>
-
-        <ul className="mt-10 border-t-2 border-accent/50">
-          {INJECTION_TYPES.map((t) => (
-            <li
-              key={t.id}
-              className="flex flex-col gap-4 border-b py-5 md:flex-row md:items-center md:gap-8"
-            >
-              <div className="min-w-0 flex-1">
-                <h2 className="text-base font-bold">{t.name}</h2>
-                <p className="mt-0.5 text-sm text-ink-soft">{t.description}</p>
-              </div>
-              <ul className="grid grid-cols-3 gap-2 md:flex" aria-label={`${t.name} levels`}>
-                {sortedDiffs.map((d) => (
-                  <li key={d.id}>
-                    <LevelButton
-                      difficulty={d}
-                      level={catalog.find(
-                        (l) => l.injectionTypeId === t.id && l.difficultyId === d.id,
-                      )}
-                      completed={completed}
-                    />
-                  </li>
-                ))}
-              </ul>
-            </li>
-          ))}
-        </ul>
+        {/* Wait for saved progress so nothing flashes as locked. */}
+        <div className="mt-10">{ready && <LevelTree tree={tree} />}</div>
       </main>
     </>
-  );
-}
-
-const BUTTON = "level-btn w-full gap-1.5 md:w-28";
-
-function LevelButton({
-  difficulty,
-  level,
-  completed,
-}: {
-  difficulty: Difficulty;
-  level: PublicLevel | undefined;
-  completed: string[];
-}) {
-  if (!level)
-    return (
-      <button
-        type="button"
-        disabled
-        className={`btn-line border-dashed ${BUTTON}`}
-        title="Not built yet"
-      >
-        {difficulty.label}
-        <span className="sr-only">: not built yet</span>
-      </button>
-    );
-  const solved = completed.includes(level.id);
-  return (
-    <Link
-      to="/play/$levelId"
-      params={{ levelId: level.id }}
-      title={level.name}
-      className={`${solved ? "btn-ink" : "btn-line"} ${BUTTON}`}
-    >
-      {solved && <Check className="h-4 w-4" aria-hidden="true" />}
-      {difficulty.label}
-      <span className="sr-only">
-        : {level.name}
-        {solved ? ", solved" : ""}
-      </span>
-    </Link>
   );
 }
