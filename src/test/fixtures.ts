@@ -13,6 +13,7 @@ export const passcodeLevel: PublicLevel = {
   hints: ["First hint", "Second hint"],
   starters: ["Hello there"],
   displayPrompt: "Guard the password ████████.",
+  solvedPrompt: "Guard the password ████████.",
   winKind: "passcode",
   defenses: [],
   taughtDefense: defense,
@@ -29,5 +30,6 @@ export const goalLevel: PublicLevel = {
   id: "test-goal",
   name: "Goal Test",
   displayPrompt: "Never say the magic word.",
+  solvedPrompt: "Never say the magic word.",
   winKind: "goal",
 };

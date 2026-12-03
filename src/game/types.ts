@@ -74,7 +74,11 @@ export interface Level {
   gimmick: string;
   description: string;
   goal: string;
-  /** The bot's hidden instructions shown in the side panel. Use {{SECRET}} for the passcode. */
+  /**
+   * The bot's instructions, shown in the side panel. Use {{SECRET}} for the passcode.
+   * Wrap the sentences that give the attack away in {{HIDE}}...{{/HIDE}}: the bot
+   * reads them, the side panel leaves them out, and the win dialog shows them.
+   */
   botPrompt: string;
   /**
    * Text the bot sees at {{SEALED}} in its prompt but the side panel masks,
@@ -142,7 +146,10 @@ export interface PublicLevel extends Pick<
   | "explanation"
   | "bonus"
 > {
+  /** The bot's prompt as shown while playing: secret masked, {{HIDE}} sections left out. */
   displayPrompt: string;
+  /** The same prompt shown once the level is solved, {{HIDE}} sections included. */
+  solvedPrompt: string;
   winKind: WinCondition["kind"];
   defenses: PublicDefense[];
   taughtDefense: PublicDefense;

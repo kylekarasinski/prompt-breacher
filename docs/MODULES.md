@@ -20,7 +20,9 @@ metadata and server outcomes.
 
 To add a level, copy `src/game/server/levels/_template.ts` and register the new
 definition in `server/levels/index.ts`. Use `{{SECRET}}` as a placeholder in a
-passcode prompt. Use the level's `hints` and optional `starters` to provide
+passcode prompt. Wrap the sentences that give the attack away in
+`{{HIDE}}...{{/HIDE}}`: the bot reads them, the side panel leaves them out and
+the win dialog shows them once the level is solved. Use the level's `hints` and optional `starters` to provide
 player help. Add types and difficulties in `config/`. The level picker shows
 all types and uses the registered catalog to determine playable slots.
 

@@ -24,6 +24,8 @@ export const publicCatalog: PublicLevel[] = LEVELS.map((level) => {
     const problem = defense.checkPrompt?.(systemPrompt, level);
     if (problem) throw new Error(`${level.id}: ${problem}`);
   }
+  const displayPrompt = buildSystemPrompt(level, defenses, "player");
+  if (/\{\{\/?HIDE\}\}/.test(displayPrompt)) throw new Error(`${level.id}: unmatched {{HIDE}}`);
   return {
     id,
     injectionTypeId,
@@ -35,7 +37,8 @@ export const publicCatalog: PublicLevel[] = LEVELS.map((level) => {
     hints,
     ...(starters ? { starters } : {}),
     ...(level.bonus ? { bonus: true } : {}),
-    displayPrompt: buildSystemPrompt(level, defenses, true),
+    displayPrompt,
+    solvedPrompt: buildSystemPrompt(level, defenses, "solved"),
     winKind: level.win.kind,
     defenses: defenses.map(publicDefense),
     explanation: { technique, whyItWorked, defenseId, howToDefend },
