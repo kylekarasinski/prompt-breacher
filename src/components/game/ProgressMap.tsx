@@ -47,13 +47,10 @@ export function ProgressMap({
   // Track the previous unit during render so the transition knows its direction.
   const [shown, setShown] = useState<Slide>({ index, dir: 1 });
   const [leaving, setLeaving] = useState<Slide | null>(null);
-  // Counts switches so each one replays the scan line (and none plays on load).
-  const [switches, setSwitches] = useState(0);
   if (index !== shown.index) {
     const dir = index > shown.index ? 1 : -1;
     setLeaving({ index: shown.index, dir });
     setShown({ index, dir });
-    setSwitches((n) => n + 1);
   }
 
   const go = (to: number) => {
@@ -120,15 +117,6 @@ export function ProgressMap({
               onAnimationEnd={(e) => e.target === e.currentTarget && setLeaving(null)}
             >
               <UnitPanel unit={outgoing} number={leaving.index + 1} g={g} />
-            </div>
-          )}
-          {switches > 0 && (
-            <div
-              key={`scan-${switches}`}
-              className={`unit-scan-track ${shown.dir < 0 ? "is-prev" : ""}`}
-              aria-hidden="true"
-            >
-              <span className="unit-scan" />
             </div>
           )}
           <div
